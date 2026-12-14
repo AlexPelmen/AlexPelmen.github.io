@@ -1,0 +1,81 @@
+'use strict';
+
+/* --------------------------- HUD и всплывашки --------------------------- */
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+let bannerTimer = null;
+function showBanner(text) {
+  bannerEl.classList.add('hidden');
+  void bannerEl.offsetWidth; // перезапуск CSS-анимации
+  bannerEl.textContent = text;
+  bannerEl.classList.remove('hidden');
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => bannerEl.classList.add('hidden'), 2200);
+}
+
+function worldToScreen(pos) {
+  tmpV4.copy(pos).project(camera);
+  const behind = tmpV4.z > 1;
+  return {
+    x: behind ? window.innerWidth / 2 : (tmpV4.x * 0.5 + 0.5) * window.innerWidth,
+    y: behind ? window.innerHeight * 0.4 : (-tmpV4.y * 0.5 + 0.5) * window.innerHeight,
+  };
+}
+
+function spawnPopup(text, x, y, color) {
+  const el = document.createElement('div');
+  el.className = 'score-pop';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.style.color = color;
+  popupsEl.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function updateHud(dt) {
+  if (score !== hudCache.score) { scoreEl.textContent = score; hudCache.score = score; }
+  if (wave !== hudCache.wave) { waveEl.textContent = wave; hudCache.wave = wave; }
+  const remaining = toSpawn + enemies.length;
+  if (remaining !== hudCache.enemies) { enemiesEl.textContent = remaining; hudCache.enemies = remaining; }
+  const mult = Math.min(Math.max(combo, 1), CFG.maxCombo);
+  if (mult !== hudCache.combo) { comboEl.textContent = '×' + mult; hudCache.combo = mult; }
+  const hpInt = Math.max(0, Math.ceil(hp));
+  if (hpInt !== hudCache.hp) {
+    healthValueEl.textContent = hpInt;
+    healthBarEl.style.width = hpInt + '%';
+    hudCache.hp = hpInt;
+  }
+  const low = hp <= CFG.lowHpThreshold;
+  if (low !== hudCache.low) {
+    hudCache.low = low;
+    healthBarEl.classList.toggle('low', low);
+    lowhpVigEl.classList.toggle('hidden', !low);
+  }
+  if (mag !== hudCache.ammo) { ammoEl.textContent = mag; hudCache.ammo = mag; }
+  if (bossRef) {
+    const pct = Math.round(Math.max(0, bossRef.hp / bossRef.maxHp) * 100);
+    if (pct !== hudCache.boss) { bossBarEl.style.width = pct + '%'; hudCache.boss = pct; }
+  } else if (hudCache.boss !== -1) { hudCache.boss = -1; }
+
+  if (hitmarkerT > 0) {
+    hitmarkerT -= dt;
+    if (hitmarkerT <= 0) hitmarkerEl.classList.add('hidden');
+  }
+
+  let op = 0;
+  if (dmgFlash > 0) {
+    dmgFlash -= dt;
+    op = Math.max(0, dmgFlash / 0.4) * 0.9;
+  }
+  if (op !== lastVigOp) {
+    damageVigEl.style.opacity = String(op);
+    lastVigOp = op;
+  }
+}
+

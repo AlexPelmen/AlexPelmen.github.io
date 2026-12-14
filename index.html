@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON ARENA — неоновый 3D-шутер</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="edge-blur"></div>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud">
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <div id="hitmarker" class="hidden">
+      <div class="hm hm-1"></div>
+      <div class="hm hm-2"></div>
+      <div class="hm hm-3"></div>
+      <div class="hm hm-4"></div>
+    </div>
+
+    <div id="hud-top">
+      <div class="hud-block">
+        <div class="hud-label">СЧЁТ</div>
+        <div id="score-value">0</div>
+        <div id="combo-value">×1</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">ВОЛНА</div>
+        <div id="wave-value">1</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">ВРАГИ</div>
+        <div id="enemies-value">0</div>
+      </div>
+    </div>
+
+    <div id="boss-hud" class="hidden">
+      <div id="boss-name">БОСС</div>
+      <div id="boss-bar-wrap"><div id="boss-bar"></div></div>
+    </div>
+
+    <div id="wave-banner" class="hidden"></div>
+
+    <div id="damage-vignette"></div>
+    <div id="lowhp-vignette" class="hidden"></div>
+
+    <div id="score-popups"></div>
+
+    <div id="hud-bottom">
+      <div id="health-box">
+        <div class="hud-label">ЗДОРОВЬЕ</div>
+        <div id="health-bar-wrap"><div id="health-bar"></div></div>
+        <div id="health-value">100</div>
+      </div>
+      <div id="ammo-box">
+        <div id="weapon-box">
+          <div class="weapon-slot active" id="ws-0"><b>1</b> ШТУРМ</div>
+          <div class="weapon-slot" id="ws-1"><b>2</b> ДРОБЬ</div>
+          <div class="weapon-slot" id="ws-2"><b>3</b> СНАЙП</div>
+        </div>
+        <div class="hud-label">БОЕЗАПАС</div>
+        <div><span id="ammo-value">30</span><span class="ammo-infinity"> / ∞</span></div>
+        <div id="reload-wrap" class="hidden">
+          <div id="reload-label">ПЕРЕЗАРЯДКА</div>
+          <div id="reload-bar-wrap"><div id="reload-bar"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= стартовый экран ================= -->
+  <div id="start-screen">
+    <div class="panel">
+      <h1 class="title">NEON ARENA</h1>
+      <p class="subtitle">Быстрый неоновый шутер. Отбивайся от волн существ, держи комбо и выживай как можно дольше.</p>
+      <div class="controls">
+        <div><b>WASD</b> — движение</div>
+        <div><b>Мышь</b> — обзор</div>
+        <div><b>ЛКМ</b> — огонь</div>
+        <div><b>Shift</b> — рывок (неуязвимость)</div>
+        <div><b>Пробел</b> — прыжок / двойной прыжок</div>
+        <div><b>R</b> — перезарядка</div>
+        <div><b>Esc</b> — пауза</div>
+        <div><b>Зелёные сферы</b> — +25 HP</div>
+        <div><b>1 / 2 / 3</b> — оружие</div>
+        <div><b>M</b> — музыка</div>
+      </div>
+      <button id="start-btn" class="btn">В БОЙ</button>
+      <p class="hint">Клик захватит курсор. Для загрузки движка Three.js нужен интернет.</p>
+    </div>
+  </div>
+
+  <!-- ================= пауза ================= -->
+  <div id="pause-screen" class="hidden">
+    <div class="panel">
+      <h2 class="title small">ПАУЗА</h2>
+      <p class="subtitle">Кликни по экрану, чтобы вернуться в бой</p>
+      <button id="resume-btn" class="btn">ПРОДОЛЖИТЬ</button>
+      <p class="hint" id="pause-hint">Esc — снова пауза</p>
+    </div>
+  </div>
+
+  <!-- ================= конец игры ================= -->
+  <div id="gameover-screen" class="hidden">
+    <div class="panel">
+      <h2 class="title small danger">ИГРА ОКОНЧЕНА</h2>
+      <div class="stats">
+        <div><span>Счёт</span><b id="final-score">0</b></div>
+        <div><span>Волна</span><b id="final-wave">1</b></div>
+        <div><span>Убийства</span><b id="final-kills">0</b></div>
+        <div><span>Время</span><b id="final-time">0:00</b></div>
+      </div>
+      <button id="restart-btn" class="btn">ЕЩЁ РАЗ</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="config.js"></script>
+  <script src="state.js"></script>
+  <script src="sfx.js"></script>
+  <script src="music.js"></script>
+  <script src="scene.js"></script>
+  <script src="guns.js"></script>
+  <script src="effects.js"></script>
+  <script src="hud.js"></script>
+  <script src="creature.js"></script>
+  <script src="enemyAir.js"></script>
+  <script src="enemyRemains.js"></script>
+  <script src="tankRevival.js"></script>
+  <script src="enemies.js"></script>
+  <script src="collapse.js"></script>
+  <script src="boss.js"></script>
+  <script src="enemyFire.js"></script>
+  <script src="waves.js"></script>
+  <script src="combat.js"></script>
+  <script src="player.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
