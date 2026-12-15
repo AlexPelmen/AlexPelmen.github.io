@@ -2,9 +2,31 @@
 
 /* --------------------------- босс и снаряды --------------------------- */
 
-const PROJ_GEO = new THREE.IcosahedronGeometry(0.28, 1);
+// Одно изображение на тип снаряда. Свечение не требует динамического света.
+function projectileGlow(core, halo) {
+  const map = paintedSurface(128, ctx => {
+    ctx.translate(64, 64);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 64);
+    glow.addColorStop(0, '#fff');
+    glow.addColorStop(.12, '#fff');
+    glow.addColorStop(.20, core);
+    glow.addColorStop(.27, halo + 'bc');
+    glow.addColorStop(.46, halo + '4a');
+    glow.addColorStop(.72, halo + '12');
+    glow.addColorStop(1, halo + '00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-64, -64, 128, 128);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.scale(1, .075);
+    ctx.fillRect(-64, -64, 128, 128);
+  });
+  return new THREE.SpriteMaterial({
+    map, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false,
+  });
+}
+
 const BOSS_PROJECTILE = {
-  color: BOSS.color, material: new THREE.MeshBasicMaterial({ color: 0xff1744 }),
+  color: BOSS.color, material: projectileGlow('#ff538d', '#ff003b'),
   scale: 1, speed: 13, stopsAtCover: false,
 };
 
@@ -44,7 +66,7 @@ function spawnBoss(level) {
 }
 
 function fireBossVolley(e) {
-  Snd.bossShot();
+  Snd.bossShot(Math.hypot(e.mesh.position.x - player.x, e.mesh.position.z - player.z));
   tmpV1.set(player.x, player.y + 1.1, player.z).sub(e.mesh.position).normalize();
   for (let i = -1.5; i <= 1.5; i += 1) {
     tmpV2.copy(tmpV1).applyAxisAngle(tmpV3.set(0, 1, 0), i * 0.16);
@@ -53,12 +75,24 @@ function fireBossVolley(e) {
 }
 
 function spawnProjectile(pos, dir, dmg, style = BOSS_PROJECTILE) {
-  const mesh = new THREE.Mesh(PROJ_GEO, style.material);
+  const mesh = new THREE.Sprite(style.material);
   mesh.position.copy(pos);
   mesh.position.y = Math.max(pos.y, 0.8);
-  mesh.scale.setScalar(style.scale);
+  mesh.scale.setScalar(2.4 * style.scale);
   scene.add(mesh);
-  projectiles.push({ mesh, vel: dir.clone().multiplyScalar(style.speed), dmg, life: 4, style });
+  const posX = mesh.position.x - player.x, posY = mesh.position.y - player.y - 1.1, posZ = mesh.position.z - player.z;
+  const passed = posX * dir.x + posY * dir.y + posZ * dir.z >= 0;
+  projectiles.push({ mesh, vel: dir.clone().multiplyScalar(style.speed), dmg, life: 4, style, passed });
+}
+
+// Свист в момент пролёта мимо игрока, один раз за полёт.
+function checkFlyby(p, dx, dy, dz) {
+  const v = p.vel;
+  const along = dx * v.x + dy * v.y + dz * v.z;
+  if (along < 0) return;
+  p.passed = true;
+  const t = along / v.lengthSq();
+  Snd.flyby(dx - v.x * t, dy - v.y * t, dz - v.z * t);
 }
 
 function updateProjectiles(dt) {
@@ -69,14 +103,15 @@ function updateProjectiles(dt) {
     p.life -= dt;
     if (impact) p.mesh.position.copy(impact.point);
     else p.mesh.position.addScaledVector(p.vel, dt);
-    p.mesh.rotation.x += dt * 9; p.mesh.rotation.y += dt * 7;
+    p.mesh.scale.setScalar(p.style.scale * (2.4 + .12 * Math.sin(p.life * 24)));
     const dx = p.mesh.position.x - px, dy = p.mesh.position.y - py, dz = p.mesh.position.z - pz;
     const hitPlayer = p.style.stopsAtCover ? impact?.player : dx * dx + dy * dy + dz * dz < 0.81;
-    if (hitPlayer) damagePlayer(p.dmg, p.mesh.position.x, p.mesh.position.z);
+    if (hitPlayer) damagePlayer(p.dmg, p.mesh.position.x, p.mesh.position.z, 'projectile');
     let remove = hitPlayer || impact;
     if (remove) burst(p.mesh.position, p.style.color, 8, 7);
     if (p.life <= 0 || Math.abs(p.mesh.position.x) > 30 || Math.abs(p.mesh.position.z) > 30 || p.mesh.position.y < 0.15) remove = true;
     if (remove) { scene.remove(p.mesh); projectiles.splice(i, 1); }
+    else if (!p.passed && state === 'playing') checkFlyby(p, dx, dy, dz);
   }
 }
 

@@ -34,7 +34,6 @@ let shake = 0, dmgFlash = 0, hitmarkerT = 0, lastVigOp = -1;
 // сущности
 const enemies = [];
 const enemyMeshes = [];
-const orbs = [];
 const particles = [];
 const tracers = [];
 const projectiles = [];

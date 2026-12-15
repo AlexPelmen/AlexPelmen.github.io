@@ -179,7 +179,7 @@ function updatePlayer(dt) {
   const dashPitch = dashEnv * 0.12 * Math.sin(dashP * Math.PI * 2 + 1.1);
   const dashBobY = dashEnv * 0.06 * Math.sin(dashP * Math.PI * 4);
 
-  // блюр по краям экрана во время рывка
+  // При рывке расширяем область размытия, сохраняя чёткий центр.
   edgeBlurEl.classList.toggle('dash', dashT > 0);
 
   camera.position.set(
@@ -200,12 +200,6 @@ function updatePlayer(dt) {
 function updateWeapon(dt) {
   const w = WEAPONS[weaponIdx];
   fireT += dt;
-
-  // вспышка дула
-  if (muzzleFlashT > 0) {
-    muzzleFlashT -= dt;
-    muzzleLight.intensity = muzzleFlashT > 0 ? 3.2 * (muzzleFlashT / 0.05) : 0;
-  }
 
   // перезарядка
   if (reloading) {
@@ -241,5 +235,7 @@ function updateWeapon(dt) {
     switchT -= dt;
   }
   guns[weaponIdx].position.set(gx, gy, gz);
+  updateMuzzleFlash(dt);
+  updateGunDisplay();
 }
 

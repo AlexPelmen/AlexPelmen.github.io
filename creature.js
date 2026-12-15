@@ -11,27 +11,18 @@ function pickType() {
 
 function buildCreature(type, color) {
   const def = CREATURE_DEFS[type];
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    emissive: color,
-    emissiveIntensity: 0.55,
-    roughness: 0.35,
-    metalness: 0.15,
-  });
-  const matDark = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color).multiplyScalar(0.5),
-    emissive: color,
-    emissiveIntensity: 0.25,
-    roughness: 0.4,
-    metalness: 0.15,
-  });
-  const matEye = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xffffff,
-    emissiveIntensity: 1.2,
-    roughness: 0.2,
-    metalness: 0.1,
-  });
+  const kit = getArmorKit(type, color);
+  const { map, glow } = getArmorPaint(color);
+  const shade = 0.65 + Math.random() * 0.58;
+  const mat = new THREE.MeshPhongMaterial({ map, vertexColors: true, specular: 0x42283a, shininess: 38 });
+  const matDark = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x35203c });
+  mat.color.setScalar(shade);
+  matDark.color.setScalar(shade);
+  const matEye = mat.clone();
+  matEye.specular.setHex(0x2a192a);
+  matEye.emissiveMap = glow;
+  matEye.emissive.setHex(0xffffff);
+  matEye.emissiveIntensity = 1.12;
 
   // существо смотрит в +Z
   const group = new THREE.Group();
@@ -39,69 +30,28 @@ function buildCreature(type, color) {
   bodyRoot.rotation.x = def.lean;
   group.add(bodyRoot);
 
-  const torsoCY = def.hipY + def.torso[1] * 0.45;
-  const headY = torsoCY + def.torso[1] * 0.5 + def.headR * 0.55;
-  const armY = torsoCY + def.torso[1] * 0.35;
-
-  const torso = new THREE.Mesh(CREATURE_GEO.ball, mat);
-  torso.scale.set(def.torso[0], def.torso[1], def.torso[2]);
-  torso.position.y = torsoCY;
-  bodyRoot.add(torso);
-  const torsoParts = [torso];
-
-  const head = new THREE.Mesh(CREATURE_GEO.ball, mat);
-  head.scale.setScalar(def.headR);
-  head.position.y = headY;
-  bodyRoot.add(head);
-  const headParts = [head];
-
-  for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(CREATURE_GEO.ball, matEye);
-    eye.scale.setScalar(def.headR * 0.22);
-    eye.position.set(side * def.headR * 0.45, headY + def.headR * 0.12, def.headR * 0.8);
-    bodyRoot.add(eye);
-    headParts.push(eye);
-  }
-
-  for (let i = 0; i < def.spikes; i++) {
-    const side = i === 0 ? -1 : 1;
-    const spike = new THREE.Mesh(CREATURE_GEO.spike, matDark);
-    spike.position.set(side * def.torso[0] * 0.85, armY + 0.12, -def.torso[2] * 0.15);
-    spike.rotation.z = -side * 0.55;
-    spike.rotation.x = -0.35;
-    spike.scale.set(0.24, 0.55, 0.24);
-    bodyRoot.add(spike);
-    torsoParts.push(spike);
-  }
+  const variant = (enemies.length + kills) % 2;
+  const armY = def.hipY + def.torso[1] * 1.24;
+  const torso = new THREE.Mesh(kit.chest[variant], mat);
+  const head = new THREE.Mesh(kit.helmet, matEye);
+  torso.position.y = head.position.y = def.hipY;
+  bodyRoot.add(torso, head);
 
   const arms = [];
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * (def.torso[0] + def.armThick * 0.7), armY, 0);
+    shoulder.position.set(side * (def.torso[0] + def.armThick * 0.92), armY, 0);
     bodyRoot.add(shoulder);
-
-    const upperLen = def.armLen * 0.55;
-    const upper = new THREE.Mesh(CREATURE_GEO.limb, mat);
-    upper.scale.set(def.armThick * 2, upperLen, def.armThick * 2);
-    upper.position.y = -upperLen / 2;
+    const spikes = type === 'tank' || side === (variant ? 1 : -1);
+    const upper = new THREE.Mesh(spikes ? kit.spikes : kit.shoulder, matDark);
+    upper.scale.x = side;
     shoulder.add(upper);
 
     const elbow = new THREE.Group();
-    elbow.position.y = -upperLen;
+    elbow.position.y = -def.armLen * 0.55;
     elbow.rotation.x = -0.3;
     shoulder.add(elbow);
-
-    const foreLen = def.armLen * 0.45;
-    const fore = new THREE.Mesh(CREATURE_GEO.limb, mat);
-    fore.scale.set(def.armThick * 1.7, foreLen, def.armThick * 1.7);
-    fore.position.y = -foreLen / 2;
-    elbow.add(fore);
-
-    const claw = new THREE.Mesh(CREATURE_GEO.spike, matDark);
-    claw.rotation.x = Math.PI;
-    claw.scale.set(def.armThick * 1.8, 0.3, def.armThick * 1.8);
-    claw.position.y = -foreLen - 0.12;
-    elbow.add(claw);
+    elbow.add(new THREE.Mesh(kit.fore, matDark));
 
     arms.push({ shoulder, elbow });
   }
@@ -112,35 +62,21 @@ function buildCreature(type, color) {
     hip.position.set(side * def.torso[0] * 0.55, def.hipY, 0);
     group.add(hip);
 
-    const thighLen = def.legLen * 0.55;
-    const thigh = new THREE.Mesh(CREATURE_GEO.limb, mat);
-    thigh.scale.set(def.legThick * 2, thighLen, def.legThick * 2);
-    thigh.position.y = -thighLen / 2;
-    hip.add(thigh);
-
+    hip.add(new THREE.Mesh(kit.thigh, matDark));
     const knee = new THREE.Group();
-    knee.position.y = -thighLen;
+    knee.position.y = -def.legLen * 0.55;
     hip.add(knee);
-
-    const shinLen = def.legLen * 0.45;
-    const shin = new THREE.Mesh(CREATURE_GEO.limb, mat);
-    shin.scale.set(def.legThick * 1.7, shinLen, def.legThick * 1.7);
-    shin.position.y = -shinLen / 2;
-    knee.add(shin);
-
-    const foot = new THREE.Mesh(CREATURE_GEO.foot, matDark);
-    foot.scale.set(def.legThick * 2.8, 0.12, def.legThick * 3.6);
-    foot.position.set(0, -shinLen + 0.06, 0.12);
-    knee.add(foot);
+    knee.add(new THREE.Mesh(kit.shin, matDark));
 
     legs.push({ hip, knee });
   }
 
-  const parts = [torsoParts, headParts, ...arms.map(a => [a.shoulder]), ...legs.map(l => [l.hip])];
+  const parts = [[torso], [head], ...arms.map(a => [a.shoulder]), ...legs.map(l => [l.hip])];
   return { group, bodyRoot, mat, matDark, matEye, arms, legs, parts };
 }
 
 function animateEnemyWalk(e, dt, speed) {
+  e.walking = speed > 0;
   const walkFreq = clamp(e.speed, 4, 10);
   e.walkPhase += dt * walkFreq * Math.min(2, speed / e.speed);
   const s = speed > 0 ? Math.sin(e.walkPhase) : 0;

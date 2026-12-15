@@ -8,7 +8,6 @@ function startWave(n) {
   waveActive = true;
   toSpawn = Math.min(6 + n * 3, 34);
   spawnT = 0.5;
-  Music.setIntensity(n);
   if (n % 10 === 0) {
     showBanner('⚠ БОСС ⚠');
     spawnBoss(n / 10);

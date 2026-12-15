@@ -5,7 +5,7 @@ const CHASER_STEP_TIME = 0.66;
 const CHASER_SHOT_RANGE = 24;
 const chaserShotColor = 0xffd23f;
 const CHASER_PROJECTILE = {
-  color: chaserShotColor, material: new THREE.MeshBasicMaterial({ color: chaserShotColor }),
+  color: chaserShotColor, material: projectileGlow('#ffd23f', '#ff6300'),
   scale: 0.7, speed: 20, stopsAtCover: true,
 };
 const chaserRay = new THREE.Raycaster();
@@ -32,7 +32,7 @@ function updateChaserAttack(e, dt) {
   chaserShotOrigin.addScaledVector(chaserShotDirection, Math.min(0.65, distance * 0.5));
   spawnProjectile(chaserShotOrigin, chaserShotDirection, e.dmg * 0.65, CHASER_PROJECTILE);
   burst(chaserShotOrigin, chaserShotColor, 5, 4);
-  Snd.chaserShot();
+  Snd.chaserShot(distance);
   e.shotT = CHASER_SHOT_INTERVAL;
   return true;
 }

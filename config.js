@@ -18,9 +18,6 @@ const CFG = {
   regenRate: 6,         // HP в секунду
   comboWindow: 3,       // окно комбо (сек)
   maxCombo: 8,
-  orbChance: 0.18,      // шанс дропнуть сферу здоровья
-  orbHeal: 25,
-  orbLife: 12,
   lowHpThreshold: 30,
   dashDist: 9,          // дистанция рывка (Shift)
   dashTime: 0.25,       // длительность рывка (сек)
@@ -36,23 +33,16 @@ const ENEMY_TYPES = {
   tank:   { hp: 240, speed: 3.6, radius: 1.5,  dmg: 26, score: 400, color: 0xa24bff },
 };
 
-const CREATURE_GEO = {
-  ball: new THREE.SphereGeometry(1, 14, 10),
-  limb: new THREE.CylinderGeometry(0.5, 0.38, 1, 8),
-  foot: new THREE.BoxGeometry(1, 1, 1),
-  spike: new THREE.ConeGeometry(0.5, 1, 6),
-};
-
 const CREATURE_DEFS = {
-  runner: { torso: [0.42, 0.50, 0.70], headR: 0.24, hipY: 0.92, legLen: 0.92, legThick: 0.15, armLen: 0.68, armThick: 0.12, lean: 0.38, strideAmp: 0.9, bob: 0.07, spikes: 0 },
-  chaser: { torso: [0.55, 0.62, 0.80], headR: 0.30, hipY: 1.05, legLen: 1.05, legThick: 0.20, armLen: 0.85, armThick: 0.16, lean: 0.14, strideAmp: 0.75, bob: 0.06, spikes: 0 },
-  tank:   { torso: [0.80, 0.75, 1.05], headR: 0.34, hipY: 1.15, legLen: 1.15, legThick: 0.30, armLen: 1.10, armThick: 0.24, lean: 0.10, strideAmp: 0.65, bob: 0.07, spikes: 2 },
+  runner: { torso: [0.49, 0.50, 0.45], hipY: 0.68, legLen: 0.68, legThick: 0.15, armLen: 0.68, armThick: 0.13, lean: 0.11, strideAmp: 0.8, bob: 0.055 },
+  chaser: { torso: [0.55, 0.62, 0.53], hipY: 1.05, legLen: 1.05, legThick: 0.18, armLen: 0.85, armThick: 0.16, lean: 0.09, strideAmp: 0.75, bob: 0.06 },
+  tank:   { torso: [0.80, 0.75, 0.74], hipY: 0.90, legLen: 0.90, legThick: 0.27, armLen: 1.10, armThick: 0.24, lean: 0.07, strideAmp: 0.65, bob: 0.07 },
 };
 
 const WEAPONS = [
   { name: 'ШТУРМ', dmg: 25,  interval: 0.105, mag: 30, reload: 1.35, spread: 0.028, pellets: 1, auto: true,  recoil: 2.0, shake: 0,    color: 0x00e5ff, snd: 'rifle' },
-  { name: 'ДРОБЬ', dmg: 84,  interval: 0.8,   mag: 6,  reload: 2.1,  spread: 0.24,  pellets: 8, auto: false, recoil: 5.5, shake: 0.28, color: 0xff9500, snd: 'shotgun' },
-  { name: 'СНАЙП', dmg: 260, interval: 1.05,  mag: 5,  reload: 1.9,  spread: 0.005, pellets: 1, auto: false, recoil: 7.0, shake: 0.4,  color: 0xa24bff, snd: 'sniper', pierce: 5 },
+  { name: 'ДРОБЬ', dmg: 84,  interval: 0.8,   mag: 6,  reload: 2.1,  spread: 0.24,  pellets: 8, auto: false, recoil: 5.5, viewKick: 10, pushBack: 2.4, shake: 0.28, color: 0xff9500, snd: 'shotgun' },
+  { name: 'СНАЙП', dmg: 260, interval: 1.05,  mag: 5,  reload: 1.9,  spread: 0.005, pellets: 1, auto: false, recoil: 7.0, viewKick: 13, pushBack: 3.3, shake: 0.4,  color: 0xa24bff, snd: 'sniper', pierce: 5 },
 ];
 
 const BOSS = { hp: 1500, speed: 4.2, radius: 2.6, dmg: 30, score: 3000, color: 0xff1744 };

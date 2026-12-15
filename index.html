@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NEON ARENA — неоновый 3D-шутер</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="edgeBlur.css">
 </head>
 <body>
   <div id="game-container"></div>
-  <div id="edge-blur"></div>
+  <div id="edge-blur" hidden></div>
 
   <!-- ================= HUD ================= -->
   <div id="hud">
@@ -90,12 +91,12 @@
         <div><b>Пробел</b> — прыжок / двойной прыжок</div>
         <div><b>R</b> — перезарядка</div>
         <div><b>Esc</b> — пауза</div>
-        <div><b>Зелёные сферы</b> — +25 HP</div>
+        <div><b>Регенерация</b> — через 4 с без урона</div>
         <div><b>1 / 2 / 3</b> — оружие</div>
         <div><b>M</b> — музыка</div>
       </div>
       <button id="start-btn" class="btn">В БОЙ</button>
-      <p class="hint">Клик захватит курсор. Для загрузки движка Three.js нужен интернет.</p>
+      <p class="hint">Клик захватит курсор.</p>
     </div>
   </div>
 
@@ -123,15 +124,21 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="three-r128.min.js"></script>
   <script src="config.js"></script>
   <script src="state.js"></script>
+  <script src="soundBank.js"></script>
   <script src="sfx.js"></script>
+  <script src="robotAudio.js"></script>
   <script src="music.js"></script>
+  <script src="arenaPaint.js"></script>
   <script src="scene.js"></script>
+  <script src="gunModels.js"></script>
   <script src="guns.js"></script>
   <script src="effects.js"></script>
   <script src="hud.js"></script>
+  <script src="armorPaint.js"></script>
+  <script src="armorGeometry.js"></script>
   <script src="creature.js"></script>
   <script src="enemyAir.js"></script>
   <script src="enemyRemains.js"></script>
@@ -143,6 +150,7 @@
   <script src="waves.js"></script>
   <script src="combat.js"></script>
   <script src="player.js"></script>
+  <script src="comic.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

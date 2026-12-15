@@ -1,0 +1,17 @@
+/* Радиус отсчитывается до середины каждой стороны, включая широкие экраны. */
+#edge-blur {
+  --blur-radius: 14px;
+  --blur-mask: radial-gradient(ellipse closest-side, transparent 38%, #0002 58%, #000a 87%, #000 108%);
+}
+
+#edge-blur.dash {
+  --blur-radius: 32px;
+  --blur-mask: radial-gradient(ellipse closest-side, transparent 15%, #000 84%);
+}
+
+#edge-blur:not([hidden]) {
+  -webkit-backdrop-filter: blur(var(--blur-radius));
+  backdrop-filter: blur(var(--blur-radius));
+  -webkit-mask-image: var(--blur-mask);
+  mask-image: var(--blur-mask);
+}

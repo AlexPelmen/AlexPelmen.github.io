@@ -15,10 +15,16 @@ function shoot() {
   mag--;
   fireT = 0;
   recoil = w.recoil;
-  pitch += 0.012 * w.recoil;
-  yaw += (Math.random() - 0.5) * 0.010 * w.recoil;
+  // Отброс по направлению до поворота камеры. Столкновения обрабатывает updatePlayer.
+  if (w.pushBack) {
+    player.kx += Math.sin(yaw) * w.pushBack;
+    player.kz += Math.cos(yaw) * w.pushBack;
+  }
+  const viewKick = w.viewKick ?? w.recoil;
+  pitch = Math.min(Math.PI / 2 - 0.05, pitch + 0.012 * viewKick);
+  yaw += (Math.random() - 0.5) * 0.010 * viewKick;
   shake = Math.min(shake + w.shake, 1.3);
-  muzzleFlashT = 0.05;
+  muzzleFlashT = FLASH_DURATION;
   if (w.snd === 'shotgun') Snd.shootShotgun();
   else if (w.snd === 'sniper') Snd.shootSniper();
   else Snd.shoot();
@@ -85,7 +91,7 @@ function damageEnemy(enemy, dmg, point) {
   enemy.knockZ += (kz / kd) * kb;
   hitmarkerT = 0.12;
   hitmarkerEl.classList.remove('hidden');
-  Snd.hit();
+  Snd.hit(kd);
   burst(point, enemy.color, 5, 6);
   if (enemy.hp <= 0) killEnemy(enemy);
   else if (!enemy.halfDone && enemy.hp <= enemy.maxHp / 2) startCollapse(enemy);
@@ -122,11 +128,10 @@ function killEnemy(enemy) {
     score += pts;
     const sp = worldToScreen(enemy.mesh.position);
     spawnPopup('+' + pts, sp.x, sp.y, mult >= 4 ? '#ff2d95' : '#00e5ff');
-    if (enemy.isBoss || Math.random() < CFG.orbChance) spawnOrb(enemy.mesh.position);
   }
 }
 
-function damagePlayer(amount, srcX, srcZ) {
+function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   if (state !== 'playing') return;
   if (dashIFrameT > 0) return; // неуязвимость: рывок + окно после
   hp -= amount;
@@ -148,7 +153,7 @@ function damagePlayer(amount, srcX, srcZ) {
       yaw += dYaw * 0.6; // доворот на 60% угла
     }
   }
-  Snd.hurt();
+  Snd.hurt(source);
   if (hp <= 0) {
     hp = 0;
     gameOver();

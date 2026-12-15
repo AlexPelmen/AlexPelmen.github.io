@@ -48,10 +48,12 @@ function makeEnemyFragment(part, enemy, position, index) {
   const limit = CFG.arenaHalf - 0.35;
   const x = clamp(position.x + Math.cos(angle) * reach, -limit - box.min.x, limit - box.max.x);
   const z = clamp(position.z + Math.sin(angle) * reach, -limit - box.min.z, limit - box.max.z);
-  const end = new THREE.Vector3(x, remainsFloor(x, z) - box.min.y + 0.015, z);
+  const floor = remainsFloor(x, z);
+  const end = new THREE.Vector3(x, floor - box.min.y + 0.015, z);
+  const shadow = { floor, width: box.max.x - box.min.x, depth: box.max.z - box.min.z };
   mesh.rotation.set(0, 0, 0);
   mesh.position.copy(start);
-  return { mesh, start, end, restRotation };
+  return { mesh, start, end, restRotation, shadow };
 }
 
 function updateEnemyRemains(dt) {

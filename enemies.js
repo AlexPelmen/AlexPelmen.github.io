@@ -114,10 +114,8 @@ function collideEnemyCrates(e) {
 }
 
 function resetEnemyGlow(e) {
-  e.mat.emissive.setHex(e.color);
-  e.mat.emissiveIntensity = e.isBoss ? 0.6 : 0.55;
-  e.matDark.emissive.setHex(e.color);
-  e.matDark.emissiveIntensity = 0.25;
+  e.mat.emissive.setHex(0);
+  e.matDark.emissive.setHex(0);
 }
 
 function updateEnemies(dt) {

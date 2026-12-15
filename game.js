@@ -9,12 +9,11 @@
 /* --------------------------- состояния и экраны --------------------------- */
 
 function startGame() {
+  RobotAudio.stop();
   // очистка сущностей
   for (const e of enemies) { scene.remove(e.mesh); for (const m of e.mats) m.dispose(); }
   enemies.length = 0;
   enemyMeshes.length = 0;
-  for (const o of orbs) scene.remove(o.mesh);
-  orbs.length = 0;
   for (const p of particles) { p.active = false; p.mesh.visible = false; }
   for (const t of tracers) { t.active = false; t.mesh.visible = false; }
   for (const p of projectiles) scene.remove(p.mesh);
@@ -42,6 +41,7 @@ function startGame() {
   reloadBarEl.style.width = '0%';
   damageVigEl.style.opacity = '0';
   edgeBlurEl.classList.remove('dash');
+  edgeBlurEl.hidden = false;
   hitmarkerEl.classList.add('hidden');
   bossHudEl.classList.add('hidden');
   updateWeaponSlots();
@@ -60,6 +60,7 @@ function startGame() {
 function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
+  RobotAudio.stop();
   firing = false;
   Music.pause();
   pauseHint.textContent = 'Esc — снова пауза';
@@ -76,6 +77,7 @@ function resumeGame() {
 
 function gameOver() {
   state = 'gameover';
+  RobotAudio.stop();
   firing = false;
   Music.stop();
   if (document.pointerLockElement) document.exitPointerLock();
@@ -84,7 +86,7 @@ function gameOver() {
   finalKills.textContent = kills;
   finalTime.textContent = fmtTime(elapsed);
   gameoverScreen.classList.remove('hidden');
-  edgeBlurEl.classList.remove('dash');
+  edgeBlurEl.hidden = true;
 }
 
 /* --------------------------- ввод --------------------------- */
@@ -179,7 +181,7 @@ pauseScreen.addEventListener('click', () => {
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  resizeScene();
 }
 
 function frame(now) {
@@ -190,6 +192,7 @@ function frame(now) {
   if (dt < 0) dt = 0;
 
   if (state === 'playing') {
+    adaptResolution(dt);
     elapsed += dt;
     if (comboT > 0) {
       comboT -= dt;
@@ -202,7 +205,8 @@ function frame(now) {
     updateEnemyRemains(dt);
     updateProjectiles(dt);
     updateWave(dt);
-    updateOrbs(dt);
+    RobotAudio.update(dt);
+    updateGroundShadows();
     updateParticles(dt);
     updateTracers(dt);
     updateHud(dt);
