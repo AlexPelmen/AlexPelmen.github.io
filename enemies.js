@@ -2,7 +2,7 @@
 
 /* --------------------------- поведение врагов --------------------------- */
 
-function spawnEnemy(force) {
+function spawnEnemy(force, arenaWave) {
   const type = force || pickType();
   const t = ENEMY_TYPES[type];
 
@@ -20,21 +20,23 @@ function spawnEnemy(force) {
     if (dx * dx + dz * dz > 14 * 14) break;
   }
 
-  const rig = buildCreature(type, t.color);
+  const color = factory?.floor.number === 9 && type === 'chaser' ? 0xffc42e : t.color;
+  const rig = buildCreature(type, color);
   const mesh = rig.group;
-  const difficulty = wave + (factory?.index || 0);
+  const floorBonus = arenaWave === undefined ? (factory?.index ?? 0) : 0;
+  const difficulty = arenaWave ?? (wave + floorBonus);
   const enemy = {
     mesh,
     mat: rig.mat,
     matDark: rig.matDark,
     rig,
     def: CREATURE_DEFS[type],
-    type, color: t.color,
+    type, color,
     hp: t.hp * (1 + difficulty * 0.05),
     maxHp: t.hp * (1 + difficulty * 0.05),
     speed: t.speed * Math.min(1 + difficulty * 0.04, 1.5),
     radius: t.radius,
-    dmg: t.dmg * (1 + (factory?.index || 0) * .025),
+    dmg: t.dmg * (1 + floorBonus * .025),
     score: t.score,
     walkPhase: Math.random() * Math.PI * 2,
     faceYaw: Math.atan2(player.x - x, player.z - z),
@@ -55,7 +57,7 @@ function spawnEnemy(force) {
   scene.add(mesh);
   enemies.push(enemy);
   enemyMeshes.push(mesh);
-  burst(mesh.position, t.color, 10, 6);
+  burst(mesh.position, color, 10, 6);
   return type;
 }
 

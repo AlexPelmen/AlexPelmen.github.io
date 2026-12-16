@@ -2,10 +2,10 @@
 
 /* --------------------------- враги --------------------------- */
 
-function pickType() {
+function pickType(waveNumber = wave) {
   const r = Math.random();
-  if (wave >= 3 && r < 0.10 + wave * 0.012) return 'tank';
-  if (wave >= 2 && r < 0.45) return 'chaser';
+  if (waveNumber >= 3 && r < 0.10 + waveNumber * 0.012) return 'tank';
+  if (waveNumber >= 2 && r < 0.45) return 'chaser';
   return 'runner';
 }
 

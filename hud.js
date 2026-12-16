@@ -40,7 +40,11 @@ function spawnPopup(text, x, y, color) {
 
 function updateHud(dt) {
   if (score !== hudCache.score) { scoreEl.textContent = score; hudCache.score = score; }
-  if (wave !== hudCache.wave) { waveEl.textContent = factory ? wave + ' / 10' : wave; hudCache.wave = wave; }
+  const waveLabel = factory ? wave + ' / ' + factoryWavePlan(factory.floor).count : String(wave);
+  if (waveLabel !== hudCache.wave) {
+    waveEl.textContent = waveLabel;
+    hudCache.wave = waveLabel;
+  }
   const remaining = toSpawn + enemies.length;
   if (remaining !== hudCache.enemies) { enemiesEl.textContent = remaining; hudCache.enemies = remaining; }
   const mult = Math.min(Math.max(combo, 1), CFG.maxCombo);

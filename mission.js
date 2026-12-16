@@ -48,11 +48,11 @@ function updateMission(f) {
   if (transit) (f.phase === 'closing' ? f.exit : f.entry).cabin.userData.setText(String(number));
   ui.travel.hidden = !transit;
   ui.route.hidden = transit || f.phase === 'unseal';
-  let prompt = '', objective = final ? 'К выходу' : 'К лифту';
+  let prompt = '', objective = final ? 'К выходу' : 'Вызови лифт';
   if (office || arrival) objective = 'В цех';
   if (f.phase === 'office' && near) prompt = '[E] Открыть дверь';
   if (f.phase === 'search' && near && !final) prompt = '[E] Вызвать лифт';
-  if (f.phase === 'defence') objective = final ? 'До разблокировки' : 'До прибытия';
+  if (f.phase === 'defence') objective = final ? 'Зачисти волны' : 'До прибытия';
   if (ready) {
     objective = final ? 'Открой дверь' : 'Войди в лифт';
     if (final && near) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
@@ -60,7 +60,8 @@ function updateMission(f) {
   label(ui.use, prompt);
   ui.use.style.setProperty('--progress', f.turn * 10 + '%');
   label(ui.objective, objective);
-  const remaining = f.phase === 'defence' ? fmtTime(Math.ceil(DEFENCE_SECONDS - f.time)).padStart(5, '0') : '';
+  const remaining = f.phase === 'defence' && !final
+    ? fmtTime(Math.ceil(LIFT_WAIT_SECONDS - f.time)).padStart(5, '0') : '';
   label(ui.countdown, remaining);
   f.exit.display?.userData.setText(remaining || (ready ? '00:00' : 'ЛИФТ'));
   const targetZ = arrival ? door.z - 1.5 : door.z;

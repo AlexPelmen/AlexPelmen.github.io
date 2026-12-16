@@ -1,7 +1,7 @@
 'use strict';
 
 let factory = null;
-const DEFENCE_SECONDS = 120;
+const LIFT_WAIT_SECONDS = 60;
 const FACTORY_LIMIT = 103;
 
 function clearCombat() {
@@ -75,12 +75,16 @@ function startDefence(f) {
   f.phase = 'defence';
   f.time = 0;
   Snd.tone('sine', 660, 880, .13, .08);
+  startWave(1);
   updateMission(f);
 }
 
 function tickDefence(f, dt) {
   f.time += dt;
-  if (f.time < DEFENCE_SECONDS - 1e-7) return;
+  if (f.time >= LIFT_WAIT_SECONDS - 1e-7) finishDefence(f);
+}
+
+function finishDefence(f) {
   f.phase = 'ready';
   f.time = 0;
   if (f.number === 1) Snd.waveClear();
@@ -137,10 +141,9 @@ function updateEscape(dt) {
     f.phase = 'search';
     f.entry.setOpen(0);
     if (!Music.started) Music.start();
-    startWave(1);
   } else if (f.phase === 'search' && f.number === 1 && nearPortal(f.exit)) {
     startDefence(f);
-  } else if (f.phase === 'defence') tickDefence(f, dt);
+  } else if (f.phase === 'defence' && f.number > 1) tickDefence(f, dt);
   else if (f.phase === 'ready') {
     if (f.number > 1) {
       f.exit.setOpen(f.exit.open + dt * 2);
@@ -159,6 +162,13 @@ function updateEscape(dt) {
       }
     }
   }
-  if (f.phase === 'search' || f.phase === 'defence' || f.phase === 'ready') updateWave(dt);
+  if (f.phase === 'defence' || f.phase === 'ready') {
+    // Одноволновые комнаты можно закончить досрочно. У финала нет таймера лифта.
+    const { count } = factoryWavePlan(f);
+    updateWave(dt);
+    if (f.phase === 'defence' && (count === 1 || f.number === 1) && wave === count && !waveActive) {
+      finishDefence(f);
+    }
+  }
   if (state === 'playing') updateMission(factory.floor);
 }

@@ -156,6 +156,21 @@ function makeSoundBank(ctx) {
     });
   }
 
+  function footstep(duration, heelPitch, grit, reflection) {
+    let low = 0, mid = 0, phase = 0;
+    return render(duration, t => {
+      const n = noise();
+      mid += .23 * (n - mid);
+      low += .061 * (mid - low);
+      phase += tau / hz * (heelPitch + 92 * exp(-t / .011));
+      const heel = (sin(phase) * .55 + low * 4.3 + mid * grit) * burst(t, 0, .027);
+      const sole = (mid * 1.65 + n * .23) * burst(t, .031, .024);
+      const tail = (low * 2.4 + mid * .72) * reflection *
+        (burst(t, .052, .043) + .43 * burst(t, .081, .049));
+      return tanh(heel + sole + tail);
+    });
+  }
+
   return {
     rifle: shot(.31, 74, .049, 1.75, .066, [[.031, .44], [.072, .21]]),
     shotgun: shot(.61, 49, .104, 1.35, .218, [[.012, .94], [.047, .53], [.128, .36]]),
@@ -163,5 +178,8 @@ function makeSoundBank(ctx) {
     impact: impact(), forward: servo(false), reverse: servo(true), modem: modem(),
     bodyHit: bodyHit(), energyHit: energyHit(), flyby: flyby(),
     pistol: shot(.22, 105, .035, 1.9, .044, [[.028, .32], [.061, .12]]),
+    tileStep: footstep(.17, 91, .88, .37),
+    shopStep: footstep(.25, 78, 1.4, .75),
+    liftStep: footstep(.2, 119, .55, .54),
   };
 }

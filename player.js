@@ -84,6 +84,8 @@ function tryDash() {
 
 function updatePlayer(dt) {
   const fromX = player.x, fromZ = player.z;
+  const wasGrounded = player.onGround;
+  const dashing = dashT > 0;
   // движение относительно взгляда
   let mx = 0, mz = 0;
   if (keys['KeyW']) mz += 1;
@@ -93,7 +95,7 @@ function updatePlayer(dt) {
   const moving = mx !== 0 || mz !== 0;
   const speed = CFG.playerSpeed * CFG.sprintMult * (factory?.floor.slow > 0 ? .45 : 1); // персонаж всегда бежит
 
-  if (dashT > 0) {
+  if (dashing) {
     // рывок: быстрый сдвиг в выбранном направлении
     dashT -= dt;
     const dashSpeed = CFG.dashDist / CFG.dashTime;
@@ -159,6 +161,12 @@ function updatePlayer(dt) {
   // ящики
   if (factory) collideWorkshop(fromX, fromZ);
   else collideCrates();
+
+  if (dt > 0) {
+    const stride = moving && wasGrounded && player.onGround && !dashing;
+    const distance = stride ? Math.min(speed * dt, Math.hypot(player.x - fromX, player.z - fromZ)) : 0;
+    RoomAudio.updateSteps(distance, !wasGrounded && player.onGround);
+  }
 
   // регенерация
   timeSinceDamage += dt;
