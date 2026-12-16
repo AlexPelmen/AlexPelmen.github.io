@@ -13,7 +13,7 @@ let mode = 'escape';
 function startGame() {
   const retry = state === 'gameover' && factory && hp <= 0;
   clearCombat();
-
+  resetRifleBoost(retry);
   score = 0; kills = 0; wave = 0; elapsed = 0;
   hp = CFG.maxHp;
   for (let i = 0; i < mags.length; i++) mags[i] = WEAPONS[i].mag;

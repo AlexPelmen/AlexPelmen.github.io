@@ -1,6 +1,6 @@
 'use strict';
 
-function restFurniture(kit, index, x, z, w, d) {
+function restFurniture(kit, index, x, z, w, d, seats) {
   const { box, ball, tube, sign } = kit;
   const pink = 0xff70ba, cream = 0xffd0db, ink = 0x401633;
   function bear(cx, y, cz, s) {
@@ -53,6 +53,14 @@ function restFurniture(kit, index, x, z, w, d) {
     ball(pink, x + side, 4.45, z - facing * 1.6, .53, 1.93, .6);
   }
   bear(x, 1.85, z, .57);
+  for (const side of [-1, 1]) {
+    const sx = x + side * w * .26;
+    seats.push({
+      x: sx, y: 1.73, z: z + facing * (d / 2 - .76),
+      yaw: facing > 0 ? 0 : Math.PI,
+      approach: { x: sx, y: 0, z: z + facing * (d / 2 + 1.07) },
+    });
+  }
   kit.collider(x, z, w, d, 1.93, false);
   kit.collider(x, z - facing * 1.8, w, 1.8, 4.25);
   return;

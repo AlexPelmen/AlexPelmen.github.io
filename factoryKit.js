@@ -129,9 +129,12 @@ function factoryShell(kit, floor) {
     }
   }
   factoryPerimeter(kit, floor);
+  if (shop.skill === 'bounce') floor.restSeats = [];
   shop.layout.forEach(([px, pz, w, d], i) => {
     const x = px * mirrorX + offset, z = pz * mirrorZ;
-    const height = buildMachine(kit, shop, i, x, z, w, d);
+    const height = floor.restSeats
+      ? restFurniture(kit, i, x, z, w, d, floor.restSeats)
+      : buildMachine(kit, shop, i, x, z, w, d);
     if (height) collider(x, z, w, d, height, height > 4);
   });
   // Низкие контейнеры с подсвеченной верхней кромкой, доступные для прыжка.

@@ -164,9 +164,9 @@ function updateEscape(dt) {
   }
   if (f.phase === 'defence' || f.phase === 'ready') {
     // Одноволновые комнаты можно закончить досрочно. У финала нет таймера лифта.
-    const { count } = factoryWavePlan(f);
+    const { count, rest } = factoryWavePlan(f);
     updateWave(dt);
-    if (f.phase === 'defence' && (count === 1 || f.number === 1) && wave === count && !waveActive) {
+    if (f.phase === 'defence' && !rest && (count === 1 || f.number === 1) && wave === count && !waveActive) {
       finishDefence(f);
     }
   }

@@ -144,6 +144,11 @@ function updateEnemies(dt) {
     // при половинном HP: падение и конвульсии — движение приостановлено
     if (e.downT > 0) { updateCollapse(e, dt); continue; }
 
+    if (e.rest) {
+      updateRestRobot(e, dt);
+      continue;
+    }
+
     const corpse = e.type === 'tank' ? nearestRevivalTarget(e) : null;
     const target = corpse ? corpse.position : player;
     let dx = target.x - e.mesh.position.x;
@@ -211,6 +216,7 @@ function updateEnemies(dt) {
     const a = enemies[i];
     for (let j = i + 1; j < enemies.length; j++) {
       const b = enemies[j];
+      if (a.rest?.seatedFrom || b.rest?.seatedFrom) continue;
       const dx = a.mesh.position.x - b.mesh.position.x;
       const dz = a.mesh.position.z - b.mesh.position.z;
       const minD = a.radius + b.radius + 0.1;
@@ -228,6 +234,7 @@ function updateEnemies(dt) {
   }
   if (factory) {
     for (const e of enemies) {
+      if (e.rest?.seatedFrom) continue;
       collideEnemyCrates(e);
       e.mesh.position.z = clamp(e.mesh.position.z, -29.7 + e.radius, 29.7 - e.radius);
     }

@@ -17,7 +17,7 @@ function initEnemyBatches() {
     if (!parts) {
       parts = [];
       robot.traverse(part => {
-        if (!part.isMesh) return;
+        if (!part.isMesh || part.userData.skipBatch) return;
         // Лучи и анимация продолжают использовать исходную модель.
         part.visible = false;
         parts.push({ part, mirrored: part.scale.x < 0 });

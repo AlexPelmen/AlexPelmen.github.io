@@ -9,9 +9,11 @@ const FACTORY_WAVE_PLANS = {
   1: { count: 10 },
 };
 const DEFAULT_FACTORY_WAVE_PLAN = { count: 3 };
+const REST_WAVE_PLAN = { count: 1, rest: true };
 const MIXED_ENEMIES = ['runner', 'chaser', 'tank'];
 
 function factoryWavePlan(floor) {
+  if (floor.restSeats) return REST_WAVE_PLAN;
   return FACTORY_WAVE_PLANS[floor.number] ?? DEFAULT_FACTORY_WAVE_PLAN;
 }
 
@@ -24,6 +26,11 @@ function startWave(n) {
   clearEnemyRemains();
   wave = n;
   waveActive = true;
+  if (plan?.rest) {
+    toSpawn = 0;
+    spawnRestRobots(factory.floor);
+    return;
+  }
   toSpawn = waveSpawnCount(plan?.arenaWave ?? n);
   spawnT = 0.5;
   if (plan && plan.count > 1 && n === plan.count) {

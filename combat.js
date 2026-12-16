@@ -2,6 +2,33 @@
 
 /* --------------------------- бой --------------------------- */
 
+const RIFLE_BOOST_CODE = 'BOOST';
+const RIFLE_DAMAGE_BONUS = 1000;
+let boostCodeIndex = 0;
+let rifleBoostActive = false;
+
+function resetRifleBoost(retry) {
+  boostCodeIndex = 0;
+  if (!retry) rifleBoostActive = false;
+}
+
+window.addEventListener('keydown', e => {
+  if (state !== 'playing' || factoryLocked()) {
+    boostCodeIndex = 0;
+    return;
+  }
+  if (rifleBoostActive || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Key' + RIFLE_BOOST_CODE[boostCodeIndex]) {
+    boostCodeIndex++;
+  } else {
+    boostCodeIndex = e.code === 'KeyB' ? 1 : 0;
+  }
+  if (boostCodeIndex === RIFLE_BOOST_CODE.length) {
+    rifleBoostActive = true;
+    showBanner('АВТОМАТ +' + RIFLE_DAMAGE_BONUS + ' УРОНА');
+  }
+});
+
 function startReload() {
   if (state !== 'playing' || reloading || mag >= WEAPONS[weaponIdx].mag) return;
   reloading = true;
@@ -12,6 +39,7 @@ function startReload() {
 
 function shoot() {
   const w = WEAPONS[weaponIdx];
+  const baseDamage = w.dmg + (w.snd === 'rifle' && rifleBoostActive ? RIFLE_DAMAGE_BONUS : 0);
   mag--;
   fireT = 0;
   recoil = w.recoil;
@@ -58,7 +86,7 @@ function shoot() {
         }
         pierced.add(enemy);
         const hitsToKill = w.hitsToKill?.[enemy.type];
-        const damage = hitsToKill ? Math.ceil(enemy.maxHp / hitsToKill) : w.dmg;
+        const damage = hitsToKill ? Math.ceil(enemy.maxHp / hitsToKill) : baseDamage;
         damageEnemy(enemy, damage, h.point);
         point = h.point;
         if (w.pierce) {
@@ -79,6 +107,7 @@ function shoot() {
 }
 
 function damageEnemy(enemy, dmg, point) {
+  if (enemy.rest) alertRestRobots();
   enemy.hp -= dmg;
   enemy.flashT = 0.08;
   enemy.flinchT = 0.2;
@@ -168,7 +197,7 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
 function dashHitEnemies() {
   if (dashT <= 0) return;
   for (const e of enemies) {
-    if (e.downT > 0) continue; // уже лежит — повторный сброс возможен со следующего рывка
+    if (e.rest || e.downT > 0) continue;
     const dx = e.mesh.position.x - player.x;
     const dz = e.mesh.position.z - player.z;
     const r = e.radius + CFG.playerRadius + 1.0; // широкий радиус — рывок сбивает группу врагов

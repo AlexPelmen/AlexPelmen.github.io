@@ -33,7 +33,6 @@ function buildMachine(kit, shop, index, x, z, w, d) {
     }
     box(dark, cx, height, cz, width, .7, 1.5);
   }
-  if (skill === 'bounce') return restFurniture(kit, index, x, z, w, d);
   if (skill === 'paint') {
     base(5.5);
     box(steel, x, 5.7, z, w, .4, d);
