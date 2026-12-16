@@ -206,12 +206,14 @@ function updateGroundShadows() {
       r * 1.55, floor > 0 ? r * 1.35 : r * 1.2 + offset);
   }
   for (const corpse of enemyRemains) {
-    const moving = corpse.elapsed < REMAINS_SCATTER_TIME;
-    for (const { mesh, shadow, end } of corpse.fragments) {
-      const p = mesh.position;
-      const floor = moving ? remainsFloor(p.x, p.z) : shadow.floor;
-      const scale = moving ? 1 / (1 + Math.max(0, p.y - end.y)) : 1;
-      add(p.x, floor, p.z, shadow.width * scale, shadow.depth * scale);
+    if (corpse.fragments) {
+      for (const { mesh, shadow } of corpse.fragments) {
+        const p = tmpV1.copy(mesh.position).applyMatrix4(corpse.group.matrixWorld);
+        const scale = 1 / (1 + Math.max(0, p.y - shadow.y));
+        add(p.x, remainsFloor(p.x, p.z), p.z, shadow.width * scale, shadow.depth * scale);
+      }
+    } else {
+      for (const { x, z, floor, width, depth } of corpse.shadows) add(x, floor, z, width, depth);
     }
   }
   geo.setDrawRange(0, i / 4 * 6);

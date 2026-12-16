@@ -179,9 +179,6 @@ function updatePlayer(dt) {
   const dashPitch = dashEnv * 0.12 * Math.sin(dashP * Math.PI * 2 + 1.1);
   const dashBobY = dashEnv * 0.06 * Math.sin(dashP * Math.PI * 4);
 
-  // При рывке расширяем область размытия, сохраняя чёткий центр.
-  edgeBlurEl.classList.toggle('dash', dashT > 0);
-
   camera.position.set(
     player.x + (Math.random() - 0.5) * shake * 0.3,
     player.y + CFG.eyeHeight + (Math.random() - 0.5) * shake * 0.3 + bobY + dashBobY,

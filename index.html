@@ -5,11 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NEON ARENA — неоновый 3D-шутер</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="edgeBlur.css">
+  <link rel="stylesheet" href="performanceHud.css">
 </head>
 <body>
   <div id="game-container"></div>
-  <div id="edge-blur" hidden></div>
 
   <!-- ================= HUD ================= -->
   <div id="hud">
@@ -43,6 +42,8 @@
         <div id="enemies-value">0</div>
       </div>
     </div>
+
+    <pre id="performance-hud" hidden></pre>
 
     <div id="boss-hud" class="hidden">
       <div id="boss-name">БОСС</div>
@@ -93,7 +94,8 @@
         <div><b>Esc</b> — пауза</div>
         <div><b>Регенерация</b> — через 4 с без урона</div>
         <div><b>1 / 2 / 3</b> — оружие</div>
-        <div><b>M</b> — музыка</div>
+        <div><b>M</b> — метрики в бою</div>
+        <div><b>N</b> — музыка</div>
       </div>
       <button id="start-btn" class="btn">В БОЙ</button>
       <p class="hint">Клик захватит курсор.</p>
@@ -137,10 +139,13 @@
   <script src="guns.js"></script>
   <script src="effects.js"></script>
   <script src="hud.js"></script>
+  <script src="performanceHud.js"></script>
   <script src="armorPaint.js"></script>
   <script src="armorGeometry.js"></script>
   <script src="creature.js"></script>
+  <script src="enemyBatches.js"></script>
   <script src="enemyAir.js"></script>
+  <script src="remainsModels.js"></script>
   <script src="enemyRemains.js"></script>
   <script src="tankRevival.js"></script>
   <script src="enemies.js"></script>

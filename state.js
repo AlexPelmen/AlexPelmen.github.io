@@ -58,7 +58,6 @@ const ammoEl = document.getElementById('ammo-value');
 const reloadWrapEl = document.getElementById('reload-wrap');
 const reloadBarEl = document.getElementById('reload-bar');
 const damageVigEl = document.getElementById('damage-vignette');
-const edgeBlurEl = document.getElementById('edge-blur');
 const lowhpVigEl = document.getElementById('lowhp-vignette');
 const popupsEl = document.getElementById('score-popups');
 const hitmarkerEl = document.getElementById('hitmarker');

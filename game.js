@@ -40,8 +40,6 @@ function startGame() {
   reloadWrapEl.classList.add('hidden');
   reloadBarEl.style.width = '0%';
   damageVigEl.style.opacity = '0';
-  edgeBlurEl.classList.remove('dash');
-  edgeBlurEl.hidden = false;
   hitmarkerEl.classList.add('hidden');
   bossHudEl.classList.add('hidden');
   updateWeaponSlots();
@@ -86,7 +84,6 @@ function gameOver() {
   finalKills.textContent = kills;
   finalTime.textContent = fmtTime(elapsed);
   gameoverScreen.classList.remove('hidden');
-  edgeBlurEl.hidden = true;
 }
 
 /* --------------------------- ввод --------------------------- */
@@ -108,7 +105,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit1') switchWeapon(0);
   if (e.code === 'Digit2') switchWeapon(1);
   if (e.code === 'Digit3') switchWeapon(2);
-  if (e.code === 'KeyM') {
+  if (e.code === 'KeyM' && !e.repeat) PerformanceHud.toggle();
+  if (e.code === 'KeyN' && !e.repeat) {
     const on = Music.toggleMute();
     spawnPopup(on ? '♪ МУЗЫКА ВКЛ' : '♪ МУЗЫКА ВЫКЛ', window.innerWidth / 2, window.innerHeight * 0.3, '#00e5ff');
   }
@@ -220,11 +218,13 @@ function frame(now) {
   }
 
   renderer.render(scene, camera);
+  PerformanceHud.update(now, state === 'playing', renderer.info.render.calls);
 }
 
 /* --------------------------- запуск --------------------------- */
 
 initThree();
+initEnemyBatches();
 buildArena();
 buildGun();
 initParticles();

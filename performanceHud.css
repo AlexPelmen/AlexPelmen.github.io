@@ -1,0 +1,15 @@
+#performance-hud {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 224px;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  background: var(--panel);
+  color: var(--neon-cyan);
+  font: 12px/1.5 Consolas, "Courier New", monospace;
+}
+
+@media (max-width: 760px) {
+  #performance-hud { top: 125px; }
+}

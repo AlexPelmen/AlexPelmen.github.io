@@ -38,7 +38,7 @@ function adaptResolution(dt) {
   frameSeconds = frameCount = 0;
   fastWindows = fps > 55 ? fastWindows + 1 : 0;
   // Восстанавливаем качество медленнее, чтобы избежать частых переключений.
-  const next = fps < 38 ? Math.max(0.7, renderScale - 0.15)
+  const next = fps < 38 ? Math.max(0.55, renderScale - 0.15)
     : fastWindows >= 3 ? Math.min(1, renderScale + 0.15) : renderScale;
   if (next === renderScale) return;
   fastWindows = 0;

@@ -17,62 +17,100 @@ function leaveEnemyRemains(enemy) {
   enemy.mesh.updateMatrixWorld(true);
   const position = enemy.mesh.position.clone();
   position.y = remainsFloor(position.x, position.z);
+
   const group = new THREE.Group();
-  const fragments = enemy.rig.parts.map((part, i) => makeEnemyFragment(part, enemy, position, i));
-  for (const part of fragments) group.add(part.mesh);
+  group.position.copy(position);
+  group.position.y += 0.015;
+  group.rotation.y = enemy.faceYaw;
+  group.scale.setScalar(enemy.baseScale);
+  group.updateMatrixWorld(true);
+  const toLocal = group.matrixWorld.clone().invert();
+  const model = selectRemainsModel(enemy);
+  const fragments = enemy.rig.parts.map((part, i) => {
+    const mesh = makeRemainsFragment(part, toLocal);
+    const target = model.parts[i];
+    const { end, shadow } = remainsLanding(group, toLocal, target, position.y);
+    const pieceStarts = mesh.children.map(piece => ({ position: piece.position.clone(), rotation: piece.quaternion.clone() }));
+    group.add(mesh);
+    return { mesh, start: mesh.position.clone(), target, end, shadow, pieceStarts };
+  });
   scene.remove(enemy.mesh);
   scene.add(group);
-  enemyRemains.push({ enemy, position, group, fragments, elapsed: 0, healer: null });
+  enemyRemains.push({ enemy, position, group, model, fragments, elapsed: 0, healer: null });
 }
 
-function makeEnemyFragment(part, enemy, position, index) {
-  const mesh = new THREE.Group();
-  for (const root of part) {
-    root.traverse(source => {
-      if (!source.isMesh) return;
-      const piece = new THREE.Mesh(source.geometry, source.material);
-      source.matrixWorld.decompose(piece.position, piece.quaternion, piece.scale);
-      mesh.add(piece);
-    });
+function remainsLanding(group, toLocal, target, rootFloor) {
+  const pose = new THREE.Matrix4().multiplyMatrices(group.matrixWorld, target.matrix);
+  const matrix = new THREE.Matrix4();
+  const bounds = new THREE.Box3(), pieceBounds = new THREE.Box3();
+  for (const piece of target.children) {
+    matrix.multiplyMatrices(pose, piece.matrix);
+    bounds.union(pieceBounds.copy(piece.geometry.boundingBox).applyMatrix4(matrix));
   }
 
-  const box = new THREE.Box3().setFromObject(mesh);
-  const start = box.getCenter(new THREE.Vector3());
-  for (const piece of mesh.children) piece.position.sub(start);
-
-  const angle = enemy.faceYaw + index * Math.PI / 3;
-  const reach = (index === 0 ? 0.35 : 1.15 + (index % 2) * 0.35) * Math.max(1, enemy.radius / 1.2);
-  mesh.rotation.set(Math.PI * (0.4 + (index % 3) * 0.13), angle, 0.25 * (index % 2));
-  const restRotation = mesh.quaternion.clone();
-  box.setFromObject(mesh);
+  const center = target.position.clone().applyMatrix4(group.matrixWorld);
   const limit = CFG.arenaHalf - 0.35;
-  const x = clamp(position.x + Math.cos(angle) * reach, -limit - box.min.x, limit - box.max.x);
-  const z = clamp(position.z + Math.sin(angle) * reach, -limit - box.min.z, limit - box.max.z);
+  const x = clamp(center.x, center.x - limit - bounds.min.x, center.x + limit - bounds.max.x);
+  const z = clamp(center.z, center.z - limit - bounds.min.z, center.z + limit - bounds.max.z);
   const floor = remainsFloor(x, z);
-  const end = new THREE.Vector3(x, floor - box.min.y + 0.015, z);
-  const shadow = { floor, width: box.max.x - box.min.x, depth: box.max.z - box.min.z };
-  mesh.rotation.set(0, 0, 0);
-  mesh.position.copy(start);
-  return { mesh, start, end, restRotation, shadow };
+  const y = center.y + floor - rootFloor;
+  const end = x === center.x && z === center.z && floor === rootFloor
+    ? target.position : new THREE.Vector3(x, y, z).applyMatrix4(toLocal);
+  return { end, shadow: { x, y, z, floor, width: bounds.max.x - bounds.min.x, depth: bounds.max.z - bounds.min.z } };
+}
+
+function settleEnemyRemains(corpse) {
+  const { model, fragments, group } = corpse;
+  const needsAdjustment = fragments.some(part => part.end !== part.target.position);
+  // У стен и ящиков отдельные точки приземления могут отличаться от шаблона.
+  const geometry = needsAdjustment ? remainsModelGeometry(model.parts, fragments.map(part => part.end))
+    : (model.geometry ??= remainsModelGeometry(model.parts));
+  const material = corpse.enemy.rig.matEye.clone();
+  material.onBeforeCompile = shadeRemainsMaterial;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.matrixAutoUpdate = false;
+  group.clear();
+  group.add(mesh);
+  group.matrixAutoUpdate = false;
+  corpse.shadows = fragments.map(part => part.shadow);
+  corpse.fragments = null;
+  corpse.settled = { mesh, needsAdjustment };
 }
 
 function updateEnemyRemains(dt) {
   for (const corpse of enemyRemains) {
-    if (corpse.elapsed >= REMAINS_SCATTER_TIME) continue;
+    if (!corpse.fragments) continue;
     corpse.elapsed += dt;
-    const t = Math.min(1, corpse.elapsed / REMAINS_SCATTER_TIME);
+    if (corpse.elapsed >= REMAINS_SCATTER_TIME) {
+      settleEnemyRemains(corpse);
+      continue;
+    }
+    const t = corpse.elapsed / REMAINS_SCATTER_TIME;
     const slide = t * (2 - t);
-    for (const part of corpse.fragments) {
-      part.mesh.position.copy(part.start).lerp(part.end, slide);
-      part.mesh.position.y += Math.sin(t * Math.PI) * 0.65;
-      part.mesh.quaternion.identity().slerp(part.restRotation, slide);
+    const lift = Math.sin(t * Math.PI) * 0.65 / corpse.enemy.baseScale;
+    for (const { mesh, start, end, target, pieceStarts } of corpse.fragments) {
+      mesh.position.lerpVectors(start, end, slide);
+      mesh.position.y += lift;
+      mesh.quaternion.identity().slerp(target.quaternion, slide);
+      for (const [i, piece] of mesh.children.entries()) {
+        const from = pieceStarts[i], to = target.children[i];
+        piece.position.lerpVectors(from.position, to.position, slide);
+        piece.quaternion.copy(from.rotation).slerp(to.quaternion, slide);
+      }
     }
   }
 }
 
+function removeEnemyRemains(corpse) {
+  scene.remove(corpse.group);
+  if (!corpse.settled) return;
+  corpse.settled.mesh.material.dispose();
+  if (corpse.settled.needsAdjustment) corpse.settled.mesh.geometry.dispose();
+}
+
 function reviveEnemy(corpse) {
   const enemy = corpse.enemy;
-  scene.remove(corpse.group);
+  removeEnemyRemains(corpse);
   enemyRemains.splice(enemyRemains.indexOf(corpse), 1);
   Object.assign(enemy, {
     hp: enemy.maxHp, revived: true, spawnT: 0, hitCd: 0.5,
@@ -102,7 +140,7 @@ function reviveEnemy(corpse) {
 function clearEnemyRemains() {
   for (const corpse of enemyRemains) {
     if (corpse.healer) cancelTankRevival(corpse.healer);
-    scene.remove(corpse.group);
+    removeEnemyRemains(corpse);
     for (const material of corpse.enemy.mats) material.dispose();
   }
   enemyRemains.length = 0;

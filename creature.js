@@ -9,11 +9,10 @@ function pickType() {
   return 'runner';
 }
 
-function buildCreature(type, color) {
+function buildCreature(type, color, variant = (enemies.length + kills) % 2, shade = 0.65 + Math.random() * 0.58) {
   const def = CREATURE_DEFS[type];
   const kit = getArmorKit(type, color);
   const { map, glow } = getArmorPaint(color);
-  const shade = 0.65 + Math.random() * 0.58;
   const mat = new THREE.MeshPhongMaterial({ map, vertexColors: true, specular: 0x42283a, shininess: 38 });
   const matDark = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x35203c });
   mat.color.setScalar(shade);
@@ -30,7 +29,6 @@ function buildCreature(type, color) {
   bodyRoot.rotation.x = def.lean;
   group.add(bodyRoot);
 
-  const variant = (enemies.length + kills) % 2;
   const armY = def.hipY + def.torso[1] * 1.24;
   const torso = new THREE.Mesh(kit.chest[variant], mat);
   const head = new THREE.Mesh(kit.helmet, matEye);
@@ -72,7 +70,7 @@ function buildCreature(type, color) {
   }
 
   const parts = [[torso], [head], ...arms.map(a => [a.shoulder]), ...legs.map(l => [l.hip])];
-  return { group, bodyRoot, mat, matDark, matEye, arms, legs, parts };
+  return { group, bodyRoot, mat, matDark, matEye, arms, legs, parts, variant };
 }
 
 function animateEnemyWalk(e, dt, speed) {
