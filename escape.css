@@ -1,0 +1,68 @@
+#start-screen .panel, #gameover-screen .panel {
+  max-width: min(590px, 96vw);
+  max-height: 96vh;
+  overflow-y: auto;
+}
+#start-screen .subtitle { line-height: 1.5; }
+.secondary {
+  display: block;
+  background: transparent;
+  border: 0;
+  color: #a9ccdb;
+  font: 600 15px "Segoe UI", sans-serif;
+  margin: 14px auto 0;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.secondary:hover { color: var(--neon-cyan); }
+.stats [hidden], #mission [hidden] { display: none; }
+#mission {
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 6px #030411, 0 0 12px #02061b;
+}
+#location, #route {
+  position: absolute;
+  top: 20px;
+  display: grid;
+  align-items: center;
+  font-size: 15px;
+}
+#location { left: 30px; border-left: 3px solid var(--neon-cyan); padding-left: 12px; }
+#mission:not([hidden]) + #performance-hud { top: 28%; }
+#level { font: bold 22px Consolas, monospace; color: var(--neon-cyan); }
+#route { right: 30px; grid-template-columns: auto auto; text-align: right; }
+#arrow { grid-row: span 2; color: #8dffbb; margin-right: 14px; font-size: 32px; }
+#countdown { font: bold 24px Consolas, monospace; color: var(--neon-amber); }
+#use, #travel {
+  position: absolute;
+  left: 50%;
+  top: 63%;
+  transform: translate(-50%, -50%);
+  padding: 12px 20px;
+  background: linear-gradient(90deg, #008f72 var(--progress,0%), #071329ee 0);
+  border: 1px solid #6affdb;
+  white-space: nowrap;
+}
+#use:empty { display: none; }
+#travel { top: 36%; font: bold 48px Consolas, monospace; color: #7fffd7; }
+.static #game-container::after, .sunlight #game-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(#9227ff42 0 3px, #09003940 3px 6px);
+  box-shadow: inset 0 0 18vw #ff37c5;
+}
+.sunlight #game-container::after {
+  background: #fffce7;
+  box-shadow: none;
+  animation: daylight 2s both;
+}
+@keyframes daylight { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 860px) {
+  #location, #route { top: 85px; font-size: 12px; }
+  #boss-hud { top: 145px; }
+  #weapon-box { flex-wrap: wrap; }
+  #health-bar-wrap { width: 23vw; }
+}

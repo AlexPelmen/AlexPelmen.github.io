@@ -27,6 +27,7 @@ function shoot() {
   muzzleFlashT = FLASH_DURATION;
   if (w.snd === 'shotgun') Snd.shootShotgun();
   else if (w.snd === 'sniper') Snd.shootSniper();
+  else if (w.snd === 'pistol') Snd.shootPistol();
   else Snd.shoot();
 
   // pellets из камеры с разбросом текущего оружия
@@ -56,7 +57,9 @@ function shoot() {
           continue; // уже подбит — для пробития летим дальше
         }
         pierced.add(enemy);
-        damageEnemy(enemy, w.dmg, h.point);
+        const hitsToKill = w.hitsToKill?.[enemy.type];
+        const damage = hitsToKill ? Math.ceil(enemy.maxHp / hitsToKill) : w.dmg;
+        damageEnemy(enemy, damage, h.point);
         point = h.point;
         if (w.pierce) {
           if (pierced.size >= w.pierce) break;
@@ -135,6 +138,7 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   if (state !== 'playing') return;
   if (dashIFrameT > 0) return; // неуязвимость: рывок + окно после
   hp -= amount;
+  if (factory) factory.floor.turn = 0;
   timeSinceDamage = 0;
   dmgFlash = 0.4;
   shake = Math.min(shake + amount * 0.03, 1.4);

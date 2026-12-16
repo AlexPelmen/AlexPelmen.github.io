@@ -8,11 +8,15 @@ function startWave(n) {
   waveActive = true;
   toSpawn = Math.min(6 + n * 3, 34);
   spawnT = 0.5;
-  if (n % 10 === 0) {
+  if (factory && n === 10) {
+    spawnBoss(1 + factory.index * .2);
+    equipForeman(factory.floor);
+    showBanner(factory.floor.number === 1 ? 'ДИРЕКТОР' : 'БОСС ЦЕХА');
+  } else if (n % 10 === 0) {
     showBanner('⚠ БОСС ⚠');
     spawnBoss(n / 10);
   } else {
-    showBanner('ВОЛНА ' + n);
+    showBanner('ВОЛНА ' + n + (factory ? ' / 10' : ''));
     Snd.waveStart();
   }
 }
@@ -20,6 +24,7 @@ function startWave(n) {
 function updateWave(dt) {
   if (waveActive) {
     if (toSpawn > 0) {
+      if (factory && enemies.length > FACTORY_LIMIT - 3) return;
       spawnT -= dt;
       if (spawnT <= 0) {
         if (spawnEnemy() === 'runner') { spawnEnemy('runner'); spawnEnemy('runner'); } // красные втрое
@@ -37,6 +42,7 @@ function updateWave(dt) {
       waveBreakT = 2.2;
     }
   } else {
+    if (factory && wave >= 10) return;
     waveBreakT -= dt;
     if (waveBreakT <= 0) startWave(wave + 1);
   }

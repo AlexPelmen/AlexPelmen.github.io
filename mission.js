@@ -1,0 +1,72 @@
+'use strict';
+
+const missionUI = {};
+for (const id of ['level', 'shop', 'route', 'arrow', 'objective', 'countdown', 'use', 'travel']) {
+  missionUI[id] = document.getElementById(id);
+}
+
+function showResult(won) {
+  const title = document.getElementById('outcome');
+  title.textContent = won ? 'ВЫ СБЕЖАЛИ С НЯШМАША' : 'ИГРА ОКОНЧЕНА';
+  title.classList.toggle('danger', !won);
+  document.getElementById('result-floor').hidden = !factory;
+  document.getElementById('last-floor').textContent = factory?.floor.number || '';
+  restartBtn.textContent = factory && !won ? 'ПОВТОРИТЬ ЭТАЖ' : 'ЕЩЁ РАЗ';
+  document.getElementById('mission').hidden = true;
+  document.body.classList.remove('static', 'sunlight');
+}
+
+function returnToMenu() {
+  clearCombat();
+  restoreArena();
+  state = 'menu';
+  applyGunVisual();
+  updateGroundShadows();
+  gameoverScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  lowhpVigEl.classList.add('hidden');
+  damageVigEl.style.opacity = '0';
+  reloadWrapEl.classList.add('hidden');
+}
+
+function updateMission(f) {
+  const ui = missionUI;
+  const transit = f.phase === 'closing' || f.phase === 'ride';
+  const office = f.phase === 'office' || f.phase === 'opening';
+  const arrival = f.phase === 'arrival';
+  const ready = f.phase === 'ready';
+  const final = f.number === 1;
+  const door = office || arrival ? f.entry : f.exit;
+  const near = nearPortal(door);
+  const number = f.phase === 'ride' && f.time < .8 ? f.number + 1 : f.number;
+  function label(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  label(ui.level, 'ЭТАЖ ' + number);
+  label(ui.shop, office ? 'Кабинет Артёма' : f.plan.shop.name);
+  label(ui.travel, '↓  ' + number);
+  if (transit) (f.phase === 'closing' ? f.exit : f.entry).cabin.userData.setText(String(number));
+  ui.travel.hidden = !transit;
+  ui.route.hidden = transit || f.phase === 'unseal';
+  let prompt = '', objective = final ? 'К выходу' : 'К лифту';
+  if (office || arrival) objective = 'В цех';
+  if (f.phase === 'office' && near) prompt = '[E] Открыть дверь';
+  if (f.phase === 'search' && near && !final) prompt = '[E] Вызвать лифт';
+  if (f.phase === 'defence') objective = final ? 'До разблокировки' : 'До прибытия';
+  if (ready) {
+    objective = final ? 'Открой дверь' : 'Войди в лифт';
+    if (final && near) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
+  }
+  label(ui.use, prompt);
+  ui.use.style.setProperty('--progress', f.turn * 10 + '%');
+  label(ui.objective, objective);
+  const remaining = f.phase === 'defence' ? fmtTime(Math.ceil(DEFENCE_SECONDS - f.time)).padStart(5, '0') : '';
+  label(ui.countdown, remaining);
+  f.exit.display?.userData.setText(remaining || (ready ? '00:00' : 'ЛИФТ'));
+  const targetZ = arrival ? door.z - 1.5 : door.z;
+  const angle = Math.atan2(door.x - player.x, player.z - targetZ) + yaw;
+  ui.arrow.style.transform = 'rotate(' + angle + 'rad)';
+  ui.arrow.hidden = near && !arrival;
+  document.body.classList.toggle('static', f.interference > 0);
+  document.body.classList.toggle('sunlight', f.phase === 'unseal');
+}

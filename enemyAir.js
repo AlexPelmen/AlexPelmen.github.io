@@ -3,11 +3,11 @@
 /* ------- прыжки врагов на ящики ------- */
 
 function tryJumpToTargetCrate(e, target) {
-  if (e.isBoss || !e.onGround || e.jumpCd > 0) return;
+  if ((e.isBoss && !factory) || !e.onGround || e.jumpCd > 0) return;
   if (target.y < 0.5) return;
   const ex = e.mesh.position.x, ez = e.mesh.position.z;
   for (const c of crateAABBs) {
-    if (target.y < c.maxY - 0.3 || !circleOverlapsCrate(target.x, target.z, CFG.playerRadius, c)) continue;
+    if (c.wall || target.y < c.maxY - 0.3 || !circleOverlapsCrate(target.x, target.z, CFG.playerRadius, c)) continue;
     // враг уже стоит на этом ящике — не прыгаем на месте
     if (e.mesh.position.y >= c.maxY - 0.3 && circleOverlapsCrate(ex, ez, e.radius, c)) continue;
     // ближайшая точка AABB к врагу — если рядом, прыгаем
@@ -42,7 +42,7 @@ function updateEnemyAir(e, dt, target) {
   }
   if (e.vy <= 0) {
     for (const c of crateAABBs) {
-      if (prevY >= c.maxY - 0.001 && e.mesh.position.y <= c.maxY && circleOverlapsCrate(ex, ez, e.radius, c)) {
+      if (!c.wall && prevY >= c.maxY - 0.001 && e.mesh.position.y <= c.maxY && circleOverlapsCrate(ex, ez, e.radius, c)) {
         e.mesh.position.y = c.maxY;
         e.vy = 0;
         e.onGround = true;

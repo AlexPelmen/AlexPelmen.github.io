@@ -6,8 +6,8 @@ function makeGunModel(index) {
   const pos = [], rgb = [];
   const neon = WEAPONS[index].color;
   const ink = 0x101525, steel = 0x586783, rim = 0x99a9c5, carbon = 0x272e45;
-  const shell = [0x20617c, 0xc65319, 0x573b94][index];
-  const hot = [0xabffff, 0xffe6a3, 0xe9caff][index];
+  const shell = [0x20617c, 0xc65319, 0x573b94, 0x24664d][index];
+  const hot = [0xabffff, 0xffe6a3, 0xe9caff, 0xbdffd7][index];
 
   function panel(tint, x, y, front, back, w, h, cut = 0.3, sides = 0) {
     const ring = [];
@@ -121,7 +121,26 @@ function makeGunModel(index) {
     panel(neon, 0, 10, 3, 3.1, 0.14, 2.4);
   }
 
-  [pulse, twin, prism][index]();
+  function pistol() {
+    panel(carbon, 0, -0.8, -29, 13, 9.3, 5.2);
+    panel(steel, 0, 4.5, -34, 13, 9, 6.8, 0.22);
+    round(ink, 0, 4.5, -36, -34, 4.7);
+    panel(ink, 0, -10.6, 1, 15, 8.6, 17);
+    panel(carbon, 0, -18.2, 2, 16, 9, 2);
+    panel(carbon, 0, -5.3, -15, -12, 4.4, 5.2);
+    panel(carbon, 0, -8, -14, 2, 4.4, 1.8);
+    panel(hot, 0, 8.1, -32, -29, 1.1, 0.7);
+    for (const s of [-1, 1]) {
+      panel(shell, s * 4.2, 4.7, -32, -5, 1.2, 4.4);
+      panel(neon, s * 4.9, 5.2, -30, -7, 0.35, 0.7);
+      for (let i = 0; i < 4; i++) {
+        const z = i * 3;
+        panel(ink, s * 4.5, 4.6, z, z + 1, 0.45, 3.6);
+      }
+    }
+  }
+
+  [pulse, twin, prism, pistol][index]();
   panel(ink, 0, -7, 7, 23, 10, 9);
   panel(steel, 0, 1.7, 8, 13.5, 12.5, 10);
   panel(shell, 0, 1.7, 13.5, 14, 11.8, 9);

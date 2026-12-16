@@ -93,6 +93,7 @@ function buildGun() {
   addGunParts(0, 0.035, -0.58);
   addGunParts(1, 0.04, -0.72);
   addGunParts(2, 0.03, -0.85);
+  addGunParts(3, 0.045, -0.36);
 
   applyGunVisual();
 }

@@ -8,18 +8,11 @@
 
 /* --------------------------- состояния и экраны --------------------------- */
 
+let mode = 'escape';
+
 function startGame() {
-  RobotAudio.stop();
-  // очистка сущностей
-  for (const e of enemies) { scene.remove(e.mesh); for (const m of e.mats) m.dispose(); }
-  enemies.length = 0;
-  enemyMeshes.length = 0;
-  for (const p of particles) { p.active = false; p.mesh.visible = false; }
-  for (const t of tracers) { t.active = false; t.mesh.visible = false; }
-  for (const p of projectiles) scene.remove(p.mesh);
-  projectiles.length = 0;
-  bossRef = null;
-  popupsEl.innerHTML = '';
+  const retry = state === 'gameover' && factory && hp <= 0;
+  clearCombat();
 
   score = 0; kills = 0; wave = 0; elapsed = 0;
   hp = CFG.maxHp;
@@ -50,14 +43,21 @@ function startGame() {
   state = 'playing';
   applyGunVisual();
   Music.stop();
-  Music.start();
-  startWave(1);
+  if (mode === 'escape') beginEscape(retry);
+  else {
+    restoreArena();
+    Music.start();
+    startWave(1);
+  }
+  lastTime = performance.now();
   updateHud(0);
 }
 
 function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
+  keys.KeyE = false;
+  if (factory) factory.floor.turn = 0;
   RobotAudio.stop();
   firing = false;
   Music.pause();
@@ -73,7 +73,8 @@ function resumeGame() {
   lastTime = performance.now();
 }
 
-function gameOver() {
+function gameOver(won = false) {
+  showResult(won);
   state = 'gameover';
   RobotAudio.stop();
   firing = false;
@@ -99,12 +100,15 @@ function requestLock() {
 
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
+  if (e.code === 'KeyE' && !e.repeat) usePortal();
+  if (factoryLocked() && e.code !== 'Escape') return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tryAirJump(); }
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) tryDash();
   if (e.code === 'KeyR') startReload();
   if (e.code === 'Digit1') switchWeapon(0);
   if (e.code === 'Digit2') switchWeapon(1);
   if (e.code === 'Digit3') switchWeapon(2);
+  if (e.code === 'Digit4') switchWeapon(3);
   if (e.code === 'KeyM' && !e.repeat) PerformanceHud.toggle();
   if (e.code === 'KeyN' && !e.repeat) {
     const on = Music.toggleMute();
@@ -125,7 +129,7 @@ window.addEventListener('blur', () => {
 });
 
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || document.pointerLockElement !== container) return;
+  if (state !== 'playing' || factoryLocked() || document.pointerLockElement !== container) return;
   yaw -= e.movementX * CFG.mouseSens;
   pitch -= e.movementY * CFG.mouseSens;
   const lim = Math.PI / 2 - 0.05;
@@ -137,7 +141,7 @@ document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('wheel', (e) => {
-  if (state !== 'playing') return;
+  if (state !== 'playing' || factoryLocked()) return;
   switchWeapon((weaponIdx + (e.deltaY > 0 ? 1 : -1) + WEAPONS.length) % WEAPONS.length);
 }, { passive: true });
 
@@ -157,18 +161,19 @@ document.addEventListener('pointerlockerror', () => {
   }
 });
 
-startBtn.addEventListener('click', () => {
+function launch(selected) {
+  mode = selected;
   Snd.init();
   requestLock();
-  // запасной вариант, если захват курсора не удался
-  setTimeout(() => { if (state === 'menu') startGame(); }, 400);
-});
+  setTimeout(() => {
+    if (state === 'menu' || state === 'gameover') startGame();
+  }, 400);
+}
 
-restartBtn.addEventListener('click', () => {
-  Snd.init();
-  requestLock();
-  setTimeout(() => { if (state === 'gameover') startGame(); }, 400);
-});
+startBtn.addEventListener('click', () => launch('escape'));
+document.getElementById('arena-btn').addEventListener('click', () => launch('arena'));
+restartBtn.addEventListener('click', () => launch(mode));
+document.getElementById('menu-btn').addEventListener('click', returnToMenu);
 
 pauseScreen.addEventListener('click', () => {
   if (state === 'paused') requestLock();
@@ -184,48 +189,57 @@ function onResize() {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = (now - lastTime) / 1000;
+  const clockStep = Math.max(0, (now - lastTime) / 1000);
+  const dt = Math.min(clockStep, .05);
   lastTime = now;
-  if (dt > 0.05) dt = 0.05;
-  if (dt < 0) dt = 0;
 
   if (state === 'playing') {
     adaptResolution(dt);
-    elapsed += dt;
-    if (comboT > 0) {
-      comboT -= dt;
-      if (comboT <= 0) combo = 0;
+    elapsed += factory ? clockStep : dt;
+    if (factoryLocked()) {
+      updateEscape(clockStep);
+    } else {
+      updateCombat(dt, clockStep);
     }
-    updatePlayer(dt);
-    updateWeapon(dt);
-    updateEnemies(dt);
-    dashHitEnemies();
-    updateEnemyRemains(dt);
-    updateProjectiles(dt);
-    updateWave(dt);
-    RobotAudio.update(dt);
-    updateGroundShadows();
-    updateParticles(dt);
-    updateTracers(dt);
     updateHud(dt);
   } else if (state === 'menu') {
-    // медленный облёт арены за меню
     menuAngle += dt * 0.12;
     camera.position.set(Math.sin(menuAngle) * 26, 11, Math.cos(menuAngle) * 26);
     camera.lookAt(0, 1.5, 0);
     updateParticles(dt);
     updateTracers(dt);
   }
-
   renderer.render(scene, camera);
   PerformanceHud.update(now, state === 'playing', renderer.info.render.calls);
+}
+
+function updateCombat(dt, clockStep) {
+  if (comboT > 0) {
+    comboT -= dt;
+    if (comboT <= 0) combo = 0;
+  }
+  updatePlayer(dt);
+  updateWeapon(dt);
+  updateEnemies(dt);
+  dashHitEnemies();
+  updateEnemyRemains(dt);
+  updateProjectiles(dt);
+  if (state !== 'playing') return;
+  if (factory) {
+    updateForeman(dt);
+    if (state === 'playing') updateEscape(clockStep);
+  } else updateWave(dt);
+  RobotAudio.update(dt);
+  updateGroundShadows();
+  updateParticles(dt);
+  updateTracers(dt);
 }
 
 /* --------------------------- запуск --------------------------- */
 
 initThree();
 initEnemyBatches();
-buildArena();
+initLocations();
 buildGun();
 initParticles();
 window.addEventListener('resize', onResize);

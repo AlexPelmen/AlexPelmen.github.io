@@ -32,7 +32,10 @@ const BOSS_PROJECTILE = {
 
 function spawnBoss(level) {
   const hp = BOSS.hp * (1 + (level - 1) * 0.5);
-  const rig = buildCreature('tank', BOSS.color);
+  const origin = factory ? factory.floor.nav.spawn(BOSS.radius) : { x: 0, z: -20 };
+  // Общая светлая броня для окраски боссов без отдельного атласа на каждый цех.
+  const color = factory ? 0xddddee : BOSS.color;
+  const rig = buildCreature('tank', color);
   const mesh = rig.group;
   const enemy = {
     mesh,
@@ -40,11 +43,11 @@ function spawnBoss(level) {
     matDark: rig.matDark,
     rig,
     def: CREATURE_DEFS.tank,
-    color: BOSS.color, hp, maxHp: hp,
+    color, hp, maxHp: hp,
     speed: BOSS.speed * Math.min(1 + (level - 1) * 0.06, 1.4),
     radius: BOSS.radius, dmg: BOSS.dmg + (level - 1) * 4, score: BOSS.score,
     walkPhase: Math.random() * Math.PI * 2,
-    faceYaw: Math.atan2(player.x, player.z + 20),
+    faceYaw: Math.atan2(player.x - origin.x, player.z - origin.z),
     knockX: 0, knockZ: 0,
     flinchT: 0,
     baseScale: 1.9,
@@ -53,7 +56,7 @@ function spawnBoss(level) {
     downT: 0, downDur: 0, halfDone: false, lift: 0,
     volleyT: 2.5, chargeCd: 3, chargeT: 0, dashX: 0, dashZ: 0,
   };
-  mesh.position.set(0, 0, -20);
+  mesh.position.set(origin.x, 0, origin.z);
   mesh.rotation.order = 'YXZ';
   mesh.rotation.y = enemy.faceYaw;
   mesh.scale.setScalar(0.01);

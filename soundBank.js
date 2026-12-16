@@ -162,5 +162,6 @@ function makeSoundBank(ctx) {
     sniper: shot(.89, 57, .086, 2.8, .318, [[.09, .54], [.194, .32], [.331, .18], [.48, .09]]),
     impact: impact(), forward: servo(false), reverse: servo(true), modem: modem(),
     bodyHit: bodyHit(), energyHit: energyHit(), flyby: flyby(),
+    pistol: shot(.22, 105, .035, 1.9, .044, [[.028, .32], [.061, .12]]),
   };
 }

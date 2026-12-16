@@ -9,7 +9,7 @@ function nearestRevivalTarget(tank) {
   let nearest = null;
   let distance = Infinity;
   for (const corpse of enemyRemains) {
-    if (corpse.healer) continue;
+    if (corpse.healer || (factory && corpse.enemy.isBoss)) continue;
     const d2 = tank.mesh.position.distanceToSquared(corpse.position);
     if (d2 >= distance) continue;
     nearest = corpse;
@@ -49,7 +49,7 @@ function updateTankRevival(tank, corpse, distance, dt) {
   ring.scale.setScalar(1.05 + 0.5 * elapsed / TANK_REVIVAL_TIME + Math.sin(elapsed * 12) * 0.12);
   if (elapsed >= TANK_REVIVAL_TIME - 1e-6) {
     cancelTankRevival(tank);
-    reviveEnemy(corpse);
+    if (!factory || enemies.length < FACTORY_LIMIT) reviveEnemy(corpse);
   }
   return true;
 }

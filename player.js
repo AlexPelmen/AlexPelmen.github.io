@@ -26,7 +26,7 @@ function collideCrates() {
     const dx = player.x - cx;
     const dz = player.z - cz;
     const d2 = dx * dx + dz * dz;
-    if (d2 >= r * r || player.y >= c.maxY - 0.1) continue;
+    if (d2 >= r * r || (!c.wall && player.y >= c.maxY - 0.1)) continue;
     if (d2 > 1e-6) {
       const d = Math.sqrt(d2);
       player.x = cx + (dx / d) * r;
@@ -83,6 +83,7 @@ function tryDash() {
 }
 
 function updatePlayer(dt) {
+  const fromX = player.x, fromZ = player.z;
   // движение относительно взгляда
   let mx = 0, mz = 0;
   if (keys['KeyW']) mz += 1;
@@ -90,7 +91,7 @@ function updatePlayer(dt) {
   if (keys['KeyD']) mx += 1;
   if (keys['KeyA']) mx -= 1;
   const moving = mx !== 0 || mz !== 0;
-  const speed = CFG.playerSpeed * CFG.sprintMult; // персонаж всегда бежит
+  const speed = CFG.playerSpeed * CFG.sprintMult * (factory?.floor.slow > 0 ? .45 : 1); // персонаж всегда бежит
 
   if (dashT > 0) {
     // рывок: быстрый сдвиг в выбранном направлении
@@ -137,7 +138,7 @@ function updatePlayer(dt) {
   } else if (player.vy <= 0) {
     // приземление на крышу ящика: пересекаем верхнюю грань сверху вниз
     for (const c of crateAABBs) {
-      if (prevY >= c.maxY - 0.001 && player.y <= c.maxY && circleOverlapsCrate(player.x, player.z, CFG.playerRadius, c)) {
+      if (!c.wall && prevY >= c.maxY - 0.001 && player.y <= c.maxY && circleOverlapsCrate(player.x, player.z, CFG.playerRadius, c)) {
         player.y = c.maxY;
         player.vy = 0;
         player.onGround = true;
@@ -152,10 +153,12 @@ function updatePlayer(dt) {
   // стены
   const lim = CFG.arenaHalf - 0.8;
   player.x = clamp(player.x, -lim, lim);
-  player.z = clamp(player.z, -lim, lim);
+  const depth = factory ? lim + 6 : lim;
+  player.z = clamp(player.z, -depth, depth);
 
   // ящики
-  collideCrates();
+  if (factory) collideWorkshop(fromX, fromZ);
+  else collideCrates();
 
   // регенерация
   timeSinceDamage += dt;

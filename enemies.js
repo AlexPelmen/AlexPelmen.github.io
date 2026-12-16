@@ -7,7 +7,8 @@ function spawnEnemy(force) {
   const t = ENEMY_TYPES[type];
 
   let x = 0, z = 0;
-  for (let tries = 0; tries < 12; tries++) {
+  if (factory) ({ x, z } = factory.floor.nav.spawn(t.radius));
+  else for (let tries = 0; tries < 12; tries++) {
     const edge = Math.floor(Math.random() * 4);
     const along = (Math.random() * 2 - 1) * 27;
     const e = 28.5;
@@ -21,6 +22,7 @@ function spawnEnemy(force) {
 
   const rig = buildCreature(type, t.color);
   const mesh = rig.group;
+  const difficulty = wave + (factory?.index || 0);
   const enemy = {
     mesh,
     mat: rig.mat,
@@ -28,11 +30,11 @@ function spawnEnemy(force) {
     rig,
     def: CREATURE_DEFS[type],
     type, color: t.color,
-    hp: t.hp * (1 + wave * 0.05),
-    maxHp: t.hp * (1 + wave * 0.05),
-    speed: t.speed * Math.min(1 + wave * 0.04, 1.5),
+    hp: t.hp * (1 + difficulty * 0.05),
+    maxHp: t.hp * (1 + difficulty * 0.05),
+    speed: t.speed * Math.min(1 + difficulty * 0.04, 1.5),
     radius: t.radius,
-    dmg: t.dmg,
+    dmg: t.dmg * (1 + (factory?.index || 0) * .025),
     score: t.score,
     walkPhase: Math.random() * Math.PI * 2,
     faceYaw: Math.atan2(player.x - x, player.z - z),
@@ -93,7 +95,7 @@ function collideEnemyCrates(e) {
     const dx = e.mesh.position.x - cx;
     const dz = e.mesh.position.z - cz;
     const d2 = dx * dx + dz * dz;
-    if (d2 >= e.radius * e.radius || e.mesh.position.y >= c.maxY - 0.1) continue;
+    if (d2 >= e.radius * e.radius || (!c.wall && e.mesh.position.y >= c.maxY - 0.1)) continue;
     if (d2 > 1e-6) {
       const d = Math.sqrt(d2);
       e.mesh.position.x = cx + (dx / d) * e.radius;
@@ -162,7 +164,8 @@ function updateEnemies(dt) {
       if (e.volleyT <= 0 && d < 26) { e.volleyT = 1.6; fireBossVolley(e); }
     }
     // В воздухе враг движется прямо к цели.
-    const st = e.onGround ? steerAroundCrates(e, dx, dz, target) : [dx, dz];
+    const st = !e.onGround ? [dx, dz] : factory
+      ? factory.floor.nav.steer(e, target, dx, dz) : steerAroundCrates(e, dx, dz, target);
     dx = st[0]; dz = st[1];
     // отбрасывание от попаданий
     e.mesh.position.x += e.knockX * dt;
@@ -219,6 +222,12 @@ function updateEnemies(dt) {
         b.mesh.position.x -= nx * push;
         b.mesh.position.z -= nz * push;
       }
+    }
+  }
+  if (factory) {
+    for (const e of enemies) {
+      collideEnemyCrates(e);
+      e.mesh.position.z = clamp(e.mesh.position.z, -29.7 + e.radius, 29.7 - e.radius);
     }
   }
 }

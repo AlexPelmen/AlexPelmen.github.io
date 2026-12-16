@@ -6,6 +6,7 @@
   <title>NEON ARENA — неоновый 3D-шутер</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="performanceHud.css">
+  <link rel="stylesheet" href="escape.css">
 </head>
 <body>
   <div id="game-container"></div>
@@ -43,6 +44,12 @@
       </div>
     </div>
 
+    <div id="mission" hidden>
+      <div id="location"><b id="level"></b><span id="shop"></span></div>
+      <div id="route"><b id="arrow">↑</b><span id="objective"></span><strong id="countdown"></strong></div>
+      <div id="use"></div>
+      <div id="travel" hidden></div>
+    </div>
     <pre id="performance-hud" hidden></pre>
 
     <div id="boss-hud" class="hidden">
@@ -68,6 +75,7 @@
           <div class="weapon-slot active" id="ws-0"><b>1</b> ШТУРМ</div>
           <div class="weapon-slot" id="ws-1"><b>2</b> ДРОБЬ</div>
           <div class="weapon-slot" id="ws-2"><b>3</b> СНАЙП</div>
+          <div class="weapon-slot" id="ws-3"><b>4</b> ПИСТОЛЕТ</div>
         </div>
         <div class="hud-label">БОЕЗАПАС</div>
         <div><span id="ammo-value">30</span><span class="ammo-infinity"> / ∞</span></div>
@@ -83,7 +91,7 @@
   <div id="start-screen">
     <div class="panel">
       <h1 class="title">NEON ARENA</h1>
-      <p class="subtitle">Быстрый неоновый шутер. Отбивайся от волн существ, держи комбо и выживай как можно дольше.</p>
+      <p class="subtitle">Артём забыл оплатить подписку на роботов. Теперь весь завод охотится на него. Спустись с 10-го этажа и выберись из НЯШМАШа.</p>
       <div class="controls">
         <div><b>WASD</b> — движение</div>
         <div><b>Мышь</b> — обзор</div>
@@ -93,11 +101,13 @@
         <div><b>R</b> — перезарядка</div>
         <div><b>Esc</b> — пауза</div>
         <div><b>Регенерация</b> — через 4 с без урона</div>
-        <div><b>1 / 2 / 3</b> — оружие</div>
+        <div><b>1 / 2 / 3 / 4</b> — оружие</div>
         <div><b>M</b> — метрики в бою</div>
         <div><b>N</b> — музыка</div>
+        <div><b>E</b> — дверь / лифт</div>
       </div>
-      <button id="start-btn" class="btn">В БОЙ</button>
+      <button id="start-btn" class="btn">ПОБЕГ С ЗАВОДА</button>
+      <button id="arena-btn" class="secondary">Бесконечная арена</button>
       <p class="hint">Клик захватит курсор.</p>
     </div>
   </div>
@@ -115,14 +125,16 @@
   <!-- ================= конец игры ================= -->
   <div id="gameover-screen" class="hidden">
     <div class="panel">
-      <h2 class="title small danger">ИГРА ОКОНЧЕНА</h2>
+      <h2 id="outcome" class="title small danger">ИГРА ОКОНЧЕНА</h2>
       <div class="stats">
+        <div id="result-floor" hidden><span>Этаж</span><b id="last-floor"></b></div>
         <div><span>Счёт</span><b id="final-score">0</b></div>
         <div><span>Волна</span><b id="final-wave">1</b></div>
         <div><span>Убийства</span><b id="final-kills">0</b></div>
         <div><span>Время</span><b id="final-time">0:00</b></div>
       </div>
       <button id="restart-btn" class="btn">ЕЩЁ РАЗ</button>
+      <button id="menu-btn" class="secondary">Главное меню</button>
     </div>
   </div>
 
@@ -156,6 +168,15 @@
   <script src="combat.js"></script>
   <script src="player.js"></script>
   <script src="comic.js"></script>
+  <script src="workshops.js"></script>
+  <script src="factorySigns.js"></script>
+  <script src="factoryKit.js"></script>
+  <script src="factoryRooms.js"></script>
+  <script src="machinery.js"></script>
+  <script src="factoryDoors.js"></script>
+  <script src="foremen.js"></script>
+  <script src="mission.js"></script>
+  <script src="escape.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

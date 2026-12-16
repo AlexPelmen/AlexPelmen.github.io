@@ -14,11 +14,20 @@ function getPartMat(hex) {
   return m;
 }
 
+let sparkBatch;
+
 function initParticles() {
+  if (renderer && (renderer.capabilities.isWebGL2 || renderer.extensions.has('ANGLE_instanced_arrays'))) {
+    sparkBatch = new THREE.InstancedMesh(partGeo, getPartMat(0xffffff), 240);
+    sparkBatch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    sparkBatch.count = 0;
+    sparkBatch.visible = false;
+    scene.add(sparkBatch);
+  }
   for (let i = 0; i < 240; i++) {
     const mesh = new THREE.Mesh(partGeo, getPartMat(0xffffff));
     mesh.visible = false;
-    scene.add(mesh);
+    if (!sparkBatch) scene.add(mesh);
     particles.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 1, size: 1, active: false });
   }
 }
@@ -44,6 +53,7 @@ function burst(pos, hex, count, speed) {
 }
 
 function updateParticles(dt) {
+  if (sparkBatch) sparkBatch.count = 0;
   for (const p of particles) {
     if (!p.active) continue;
     p.life -= dt;
@@ -55,6 +65,16 @@ function updateParticles(dt) {
     p.vel.y -= 12 * dt;
     p.mesh.position.addScaledVector(p.vel, dt);
     p.mesh.scale.setScalar(p.size * (p.life / p.maxLife));
+    if (sparkBatch) {
+      p.mesh.updateMatrix();
+      sparkBatch.setMatrixAt(sparkBatch.count, p.mesh.matrix);
+      sparkBatch.setColorAt(sparkBatch.count++, p.mesh.material.color);
+    }
+  }
+  if (sparkBatch) {
+    sparkBatch.visible = sparkBatch.count > 0;
+    sparkBatch.instanceMatrix.needsUpdate = true;
+    if (sparkBatch.instanceColor) sparkBatch.instanceColor.needsUpdate = true;
   }
 }
 

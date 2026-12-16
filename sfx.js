@@ -150,10 +150,19 @@ const Snd = {
   getUp()       { this.tone('sawtooth', 55, 200, 0.22, 0.10); },
   reloadStart() { this.tone('square', 240, 170, 0.07, 0.07); },
   reloadEnd()   { this.tone('square', 480, 760, 0.08, 0.09); },
+  liftArrival() {
+    this.tone('sine', 988, 988, 1.25, .21);
+    this.tone('sine', 1978, 1978, .68, .07);
+    this.tone('sine', 2968, 2968, .33, .035);
+    this.noise(.58, .24, 950, 210, 'bandpass', .08);
+    this.tone('triangle', 148, 68, .52, .12, .08);
+    this.noise(.12, .21, 390, 85, 'lowpass', .52);
+  },
   waveStart()   { this.tone('sine', 180, 720, 0.35, 0.10); this.tone('sine', 240, 960, 0.35, 0.07, 0.08); },
   waveClear()   { this.tone('sine', 520, 1040, 0.3, 0.12); this.tone('sine', 780, 1560, 0.3, 0.08, 0.1); },
   shootShotgun() { this.sample('shotgun', .64, .97 + Math.random() * .06); },
   shootSniper()  { this.sample('sniper', .61, .98 + Math.random() * .04); },
+  shootPistol()  { this.sample('pistol', .44, .96 + Math.random() * .08); },
   weaponSwitch() { this.tone('square', 340, 520, 0.06, 0.06); this.tone('square', 520, 340, 0.06, 0.05, 0.06); },
   bossAlarm()    { this.tone('sawtooth', 110, 220, 0.4, 0.14); this.tone('sawtooth', 165, 330, 0.4, 0.10, 0.15); this.noise(0.5, 0.06, 400, 900, 'bandpass'); },
   bossCharge()   { this.tone('sawtooth', 90, 320, 0.3, 0.12); },

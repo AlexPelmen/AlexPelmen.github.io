@@ -140,7 +140,7 @@ let groundShadows;
 
 function buildGroundShadows() {
   // 34 тройки и босс, до шести обломков на каждого. Один вызов даже в WebGL 1.
-  const capacity = crateAABBs.length + 103 * 6;
+  const capacity = 64 + 103 * 6;
   const geometry = new THREE.BufferGeometry();
   const indices = [];
   for (let i = 0; i < capacity * 4; i += 4) indices.push(i, i + 2, i + 1, i, i + 3, i + 2);
@@ -193,8 +193,9 @@ function updateGroundShadows() {
   }
 
   for (const c of crateAABBs) {
-    const r = (c.maxX - c.minX) * 0.8;
-    add((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2, r, r, true);
+    if (c.wall) continue;
+    add((c.minX + c.maxX) / 2, 0, (c.minZ + c.maxZ) / 2,
+      (c.maxX - c.minX) * .8, (c.maxZ - c.minZ) * .8, true);
   }
   for (const e of enemies) {
     const p = e.mesh.position;
