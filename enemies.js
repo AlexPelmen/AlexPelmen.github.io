@@ -2,12 +2,13 @@
 
 /* --------------------------- поведение врагов --------------------------- */
 
-function spawnEnemy(force, arenaWave) {
+function spawnEnemy(force, arenaWave, position) {
   const type = force || pickType();
   const t = ENEMY_TYPES[type];
 
   let x = 0, z = 0;
-  if (factory) ({ x, z } = factory.floor.nav.spawn(t.radius));
+  if (position) ({ x, z } = position);
+  else if (factory) ({ x, z } = factory.floor.nav.spawn(t.radius));
   else for (let tries = 0; tries < 12; tries++) {
     const edge = Math.floor(Math.random() * 4);
     const along = (Math.random() * 2 - 1) * 27;
@@ -20,7 +21,7 @@ function spawnEnemy(force, arenaWave) {
     if (dx * dx + dz * dz > 14 * 14) break;
   }
 
-  const color = factory?.floor.number === 9 && type === 'chaser' ? 0xffc42e : t.color;
+  const color = enemyColor(type, factory?.floor);
   const rig = buildCreature(type, color);
   const mesh = rig.group;
   const floorBonus = arenaWave === undefined ? (factory?.index ?? 0) : 0;
@@ -142,6 +143,7 @@ function updateEnemies(dt) {
     if (e.flinchT > 0) e.flinchT -= dt;
 
     // при половинном HP: падение и конвульсии — движение приостановлено
+    if (updateTutorialRobot(e, dt)) continue;
     if (e.downT > 0) { updateCollapse(e, dt); continue; }
     if (audienceActive() && !e.rest) { watchFinisher(e, dt); continue; }
 

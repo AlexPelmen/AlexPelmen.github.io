@@ -9,6 +9,10 @@ function pickType(waveNumber = wave) {
   return 'runner';
 }
 
+function enemyColor(type, floor) {
+  return floor?.number === 9 && type === 'chaser' ? 0xffc42e : ENEMY_TYPES[type].color;
+}
+
 function shadeRobotMaterial(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>', `
     #include <tonemapping_fragment>

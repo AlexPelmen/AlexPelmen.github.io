@@ -140,6 +140,7 @@ function factoryShell(kit, floor) {
       : buildMachine(kit, shop, i, x, z, w, d);
     if (height) collider(x, z, w, d, height, height > 4);
   });
+  if (floor.number === 10) floor.lathe = buildLathe(kit);
   // Низкие контейнеры с подсвеченной верхней кромкой, доступные для прыжка.
   for (const s of [-1, 1]) {
     for (const t of [-1, 1]) {
@@ -151,8 +152,10 @@ function factoryShell(kit, floor) {
       collider(x, z, 3, 3, h, false);
     }
   }
-  const light = new THREE.PointLight(neon, .22, 38);
-  light.position.set(0, 6, 0);
+  const light = floor.lathe
+    ? new THREE.PointLight(0xd0f4ee, 1.05, 17)
+    : new THREE.PointLight(neon, .22, 38);
+  light.position.set(0, floor.lathe ? 4.6 : 6, floor.lathe ? 3.4 : 0);
   root.add(light);
   root.add(new THREE.HemisphereLight(0x8c9fde, 0x180929, .14));
 }

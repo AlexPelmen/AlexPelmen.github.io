@@ -25,11 +25,14 @@ const SHOPS = [
 ].map(([name, boss, skill, color, layout]) => ({ name, boss, skill, color, layout }));
 
 function factoryRoute() {
-  const pool = SHOPS.slice(0, -1);
+  const latheShop = SHOPS.find(shop => shop.skill === 'rush');
+  const restShop = SHOPS[SHOPS.length - 1];
+  const pool = SHOPS.filter(shop => shop !== latheShop && shop !== restShop);
   const route = [];
   const rest = 3 + Math.floor(Math.random() * 4);
   for (let i = 0; i < 10; i++) {
-    const shop = i === rest ? SHOPS[19] : pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const shop = i === 0 ? latheShop : i === rest ? restShop
+      : pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
     const flip = () => Math.random() < 0.5 ? 1 : -1;
     route.push({ shop, mirrorX: flip(), mirrorZ: flip(), offset: Math.random() * 3 - 1.5 });
   }

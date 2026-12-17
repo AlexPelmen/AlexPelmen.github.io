@@ -150,6 +150,18 @@ const Snd = {
   getUp()       { this.tone('sawtooth', 55, 200, 0.22, 0.10); },
   reloadStart() { this.tone('square', 240, 170, 0.07, 0.07); },
   reloadEnd()   { this.tone('square', 480, 760, 0.08, 0.09); },
+  latheCycle(cutStart, cutEnd) {
+    const cut = cutEnd - cutStart;
+    this.sample('impact', .23, .78, null, 0, .28);
+    this.tone('triangle', 48, 132, .58, .2, .28);
+    this.tone('sawtooth', 127, 108, cut, .095, cutStart);
+    this.noise(cut, .21, 3900, 1800, 'bandpass', cutStart);
+    for (let i = 0; i < 4; i++) {
+      this.noise(.26, .13, 6200, 3100, 'bandpass', cutStart + i * cut / 4);
+    }
+    this.tone('triangle', 110, 39, .38, .15, cutEnd);
+    this.sample('impact', .17, 1.18, null, 0, cutEnd + .23);
+  },
   liftArrival() {
     this.tone('sine', 988, 988, 1.25, .21);
     this.tone('sine', 1978, 1978, .68, .07);

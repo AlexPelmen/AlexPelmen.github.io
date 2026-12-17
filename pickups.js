@@ -16,7 +16,9 @@ function grantFinisherReward(enemy) {
     const restored = Math.ceil(hp) - before;
     message = restored ? `+ ${restored} HP` : 'Аптечка';
   } else {
-    const index = reserves[weaponIdx] === Infinity ? 0 : weaponIdx;
+    const fallback = mode === 'escape' ? craftedWeapon : 0;
+    const index = weaponIdx === PISTOL_SLOT ? fallback : weaponIdx;
+    if (index === null) return;
     const amount = WEAPONS[index].mag * item.magazines;
     reserves[index] += amount;
     message = `+ ${amount} патронов`;

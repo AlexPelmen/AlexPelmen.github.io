@@ -17,6 +17,15 @@ function factoryWavePlan(floor) {
   return FACTORY_WAVE_PLANS[floor.number] ?? DEFAULT_FACTORY_WAVE_PLAN;
 }
 
+function prepareFactoryEnemies(floor) {
+  const plan = factoryWavePlan(floor);
+  const index = floor.enemyPrepIndex ?? 0;
+  const type = plan.type ? (index === 0 ? plan.type : undefined) : MIXED_ENEMIES[index];
+  if (!type) return;
+  prepareEnemyAssets(type, floor);
+  floor.enemyPrepIndex = index + 1;
+}
+
 function waveSpawnCount(waveNumber) {
   return Math.min(6 + waveNumber * 3, 34);
 }

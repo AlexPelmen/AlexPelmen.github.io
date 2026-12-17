@@ -2,7 +2,7 @@
 
 /* --------------------------- состояние --------------------------- */
 
-let state = 'menu'; // menu | playing | paused | gameover
+let state = 'menu'; // menu | playing | paused | crafting | machining | gameover
 
 // игрок
 let yaw = 0, pitch = 0;

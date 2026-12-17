@@ -32,7 +32,7 @@ function clearCombat() {
 
 function recordFloor() {
   mags[weaponIdx] = mag;
-  factory.checkpoint = { mags: mags.slice(), reserves: reserves.slice(), weaponIdx, score, kills, elapsed,
+  factory.checkpoint = { mags: mags.slice(), reserves: reserves.slice(), craftedWeapon, weaponIdx, score, kills, elapsed,
     resources: { ...runResources } };
 }
 
@@ -41,7 +41,7 @@ function beginEscape(retry) {
     const saved = factory.checkpoint;
     mags.splice(0, mags.length, ...saved.mags);
     reserves.splice(0, reserves.length, ...saved.reserves);
-    ({ weaponIdx, score, kills, elapsed } = saved);
+    ({ craftedWeapon, weaponIdx, score, kills, elapsed } = saved);
     Object.assign(runResources, saved.resources);
     mag = mags[weaponIdx];
   } else {
@@ -78,6 +78,7 @@ function factorySpawn(type) {
 }
 
 function startDefence(f) {
+  if (f.tutorial) endTutorial(f);
   f.phase = 'defence';
   f.time = 0;
   Snd.tone('sine', 660, 880, .13, .08);
@@ -139,6 +140,9 @@ function tickTransit(f, dt) {
 
 function updateEscape(dt) {
   const f = factory.floor;
+  if (f.phase === 'office' || f.phase === 'opening' || f.phase === 'ride' || f.phase === 'arrival') {
+    prepareFactoryEnemies(f);
+  }
   if (f.phase === 'closing' || f.phase === 'ride' || factoryLocked()) tickTransit(f, dt);
   else if (f.phase === 'opening') {
     f.entry.setOpen(f.entry.open + dt * 2);
@@ -146,6 +150,7 @@ function updateEscape(dt) {
   } else if (f.phase === 'arrival' && player.z < f.entry.z - .9) {
     f.phase = 'search';
     f.entry.setOpen(0);
+    if (f.number === 10) startTutorial(f);
     if (!Music.started) Music.start();
   } else if (f.phase === 'search' && f.number === 1 && nearPortal(f.exit)) {
     startDefence(f);
@@ -176,5 +181,8 @@ function updateEscape(dt) {
       finishDefence(f);
     }
   }
-  if (state === 'playing') updateMission(factory.floor);
+  if (state === 'playing') {
+    updateTutorial(factory.floor);
+    updateMission(factory.floor);
+  }
 }

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="performanceHud.css">
   <link rel="stylesheet" href="escape.css">
+  <link rel="stylesheet" href="tutorial.css">
 </head>
 <body>
   <div id="game-container"></div>
@@ -47,6 +48,10 @@
     <div id="mission" hidden>
       <div id="location"><b id="level"></b><span id="shop"></span></div>
       <div id="route"><b id="arrow">↑</b><span id="objective"></span><strong id="countdown"></strong></div>
+      <div id="tutorial-hint" hidden>
+        <p id="tutorial-step"></p>
+        <p id="tutorial-note"></p>
+      </div>
       <div id="use"></div>
       <div id="travel" hidden></div>
     </div>
@@ -126,6 +131,14 @@
     </div>
   </div>
 
+  <dialog id="lathe-dialog" class="panel" aria-labelledby="lathe-title">
+    <h2 id="lathe-title" class="title small">ТОКАРНЫЙ СТАНОК</h2>
+    <button class="btn" type="button" data-weapon="0">Выточить штурмовую винтовку</button>
+    <button class="btn" type="button" data-weapon="1">Выточить дробовик</button>
+    <button class="btn" type="button" data-weapon="2">Выточить снайперскую винтовку</button>
+    <button class="secondary" type="button" autofocus>Закрыть</button>
+  </dialog>
+
   <!-- ================= конец игры ================= -->
   <div id="gameover-screen" class="hidden">
     <div class="panel">
@@ -186,7 +199,11 @@
   <script src="factoryRooms.js"></script>
   <script src="restRobots.js"></script>
   <script src="machinery.js"></script>
+  <script src="lathe.js"></script>
   <script src="factoryDoors.js"></script>
+  <script src="tutorial.js"></script>
+  <script src="armory.js"></script>
+  <script src="latheOperation.js"></script>
   <script src="foremen.js"></script>
   <script src="mission.js"></script>
   <script src="escape.js"></script>

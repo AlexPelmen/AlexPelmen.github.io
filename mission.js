@@ -38,6 +38,9 @@ function updateMission(f) {
   const final = f.number === 1;
   const door = office || arrival ? f.entry : f.exit;
   const near = nearPortal(door);
+  const atLathe = state === 'playing' && latheInReach();
+  const goToLathe = f.tutorial?.step === 'lathe';
+  const crowdTarget = f.tutorial?.step === 'crowd' ? f.tutorial.robots[1].mesh.position : null;
   const number = f.phase === 'ride' && f.time < .8 ? f.number + 1 : f.number;
   function label(element, value) {
     if (element.textContent !== value) element.textContent = value;
@@ -52,11 +55,14 @@ function updateMission(f) {
   if (office || arrival) objective = 'В цех';
   if (f.phase === 'office' && near) prompt = '[E] Открыть дверь';
   if (f.phase === 'search' && near && !final) prompt = '[E] Вызвать лифт';
+  if (goToLathe && !near) objective = 'К токарному станку';
+  if (crowdTarget && !near) objective = 'К группе роботов';
   if (f.phase === 'defence') objective = final ? 'Зачисти волны' : 'До прибытия';
   if (ready) {
     objective = final ? 'Открой дверь' : 'Войди в лифт';
     if (final && near) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
   }
+  if (atLathe) prompt = '[E] Выточить оружие';
   label(ui.use, prompt);
   ui.use.style.setProperty('--progress', f.turn * 10 + '%');
   label(ui.objective, objective);
@@ -64,10 +70,13 @@ function updateMission(f) {
     ? fmtTime(Math.ceil(LIFT_WAIT_SECONDS - f.time)).padStart(5, '0') : '';
   label(ui.countdown, remaining);
   f.exit.display?.userData.setText(remaining || (ready ? '00:00' : 'ЛИФТ'));
-  const targetZ = arrival ? door.z - 1.5 : door.z;
-  const angle = Math.atan2(door.x - player.x, player.z - targetZ) + yaw;
+  const practiceTarget = goToLathe ? f.lathe.control : crowdTarget;
+  const target = practiceTarget && !near ? practiceTarget : door;
+  const targetZ = arrival ? door.z - 1.5 : target.z;
+  const angle = Math.atan2(target.x - player.x, player.z - targetZ) + yaw;
   ui.arrow.style.transform = 'rotate(' + angle + 'rad)';
-  ui.arrow.hidden = near && !arrival;
+  ui.arrow.hidden = atLathe || (near && !arrival);
+  updateTutorialHint(f);
   document.body.classList.toggle('static', f.interference > 0);
   document.body.classList.toggle('sunlight', f.phase === 'unseal');
 }

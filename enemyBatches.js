@@ -1,5 +1,31 @@
 'use strict';
 
+let prepareEnemyBatches;
+const preparedEnemyColors = new Set();
+
+function prepareEnemyAssets(type, floor) {
+  const color = enemyColor(type, floor);
+  if (preparedEnemyColors.has(color)) return;
+  if (prepareEnemyBatches) {
+    const rigs = [0, 1].map(variant => buildCreature(type, color, variant, 1));
+    try {
+      prepareEnemyBatches(rigs);
+    } finally {
+      for (const { mat, matDark, matEye } of rigs) {
+        mat.dispose();
+        matDark.dispose();
+        matEye.dispose();
+      }
+    }
+  } else {
+    getArmorKit(type, color);
+    const { map, glow } = getArmorPaint(color);
+    renderer.initTexture(map);
+    renderer.initTexture(glow);
+  }
+  preparedEnemyColors.add(color);
+}
+
 function initEnemyBatches() {
   if (!renderer.capabilities.isWebGL2 && !renderer.extensions.has('ANGLE_instanced_arrays')) return;
 
@@ -93,6 +119,46 @@ function initEnemyBatches() {
     batch.mesh.setColorAt(count, part.material.color);
     batch.mesh.count++;
   }
+
+  prepareEnemyBatches = rigs => {
+    const meshes = new Set();
+    for (const { group } of rigs) {
+      for (const { part, mirrored } of getParts(group)) {
+        meshes.add(getBatch(part, mirrored).mesh);
+      }
+    }
+
+    // Первый проход загружает буферы и текстуры и готовит шейдеры боевых пакетов.
+    const preview = new THREE.Scene();
+    preview.fog = scene.fog;
+    scene.traverseVisible(object => {
+      if (object.isLight && object.layers.test(camera.layers)) preview.add(object.clone(false));
+    });
+    const view = new THREE.PerspectiveCamera();
+    view.position.set(0, 1, 4);
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    target.texture.encoding = renderer.outputEncoding;
+    const previous = renderer.getRenderTarget();
+    const identity = new THREE.Matrix4();
+    try {
+      for (const mesh of meshes) {
+        preview.add(mesh);
+        mesh.setMatrixAt(0, identity);
+        mesh.count = 1;
+        mesh.visible = true;
+      }
+      renderer.setRenderTarget(target);
+      renderer.render(preview, view);
+    } finally {
+      renderer.setRenderTarget(previous);
+      target.dispose();
+      for (const mesh of meshes) {
+        mesh.count = 0;
+        mesh.visible = false;
+        scene.add(mesh);
+      }
+    }
+  };
 
   // Three.js уже обновил мировые матрицы, но ещё не собрал список отрисовки.
   scene.onBeforeRender = (_renderer, _scene, view) => {

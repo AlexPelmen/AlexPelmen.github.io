@@ -45,7 +45,7 @@ function startGame() {
   updateHud(0);
 }
 
-function pauseGame() {
+function pauseGame(pauseMusic = true) {
   if (state !== 'playing') return;
   state = 'paused';
   if (finisher?.grab) finisher.pausedAt = performance.now();
@@ -54,7 +54,7 @@ function pauseGame() {
   RobotAudio.stop();
   RoomAudio.stop();
   firing = false;
-  Music.pause();
+  if (pauseMusic) Music.pause();
   pauseHint.textContent = 'Esc — снова пауза';
   pauseScreen.classList.remove('hidden');
 }
@@ -93,13 +93,14 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (state === 'crafting' || state === 'machining') return;
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) interact();
   if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
   if (factoryLocked() && e.code !== 'Escape') return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tryAirJump(); }
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) tryDash();
-  if (e.code === 'KeyR') startReload();
+  if (e.code === 'KeyR') startReload(true);
   if (e.code === 'Digit1') switchWeapon(0);
   if (e.code === 'Digit2') switchWeapon(1);
   if (e.code === 'Digit3') switchWeapon(2);
@@ -131,13 +132,15 @@ document.addEventListener('mousemove', (e) => {
   pitch = clamp(pitch, -lim, lim);
 });
 
-document.addEventListener('mousedown', (e) => { if (e.button === 0) { firing = true; firedThisPress = false; } });
+document.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && state === 'playing') { firing = true; firedThisPress = false; }
+});
 document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('wheel', (e) => {
   if (state !== 'playing' || factoryLocked()) return;
-  switchWeapon((weaponIdx + (e.deltaY > 0 ? 1 : -1) + WEAPONS.length) % WEAPONS.length);
+  cycleWeapon(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
 
 document.addEventListener('pointerlockchange', () => {
@@ -204,6 +207,7 @@ function frame(now) {
     updateParticles(dt);
     updateTracers(dt);
   }
+  if (state === 'machining') updateLatheOperation(dt, clockStep);
   updatePhone(dt);
   renderer.render(scene, camera);
   PerformanceHud.update(now, state === 'playing', renderer.info.render.calls);

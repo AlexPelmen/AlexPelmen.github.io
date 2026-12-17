@@ -29,17 +29,9 @@ window.addEventListener('keydown', e => {
   }
 });
 
-function resetAmmo() {
-  WEAPONS.forEach((w, i) => {
-    mags[i] = w.mag;
-    reserves[i] = w.ammo - w.mag;
-  });
-  weaponIdx = 0;
-  mag = mags[0];
-}
-
-function startReload() {
+function startReload(manual = false) {
   if (state !== 'playing' || reloading || !reserves[weaponIdx] || mag >= WEAPONS[weaponIdx].mag) return;
+  if (!manual && tutorialNeedsReload()) return;
   reloading = true;
   reloadT = WEAPONS[weaponIdx].reload;
   reloadWrapEl.classList.remove('hidden');
@@ -53,6 +45,7 @@ function completeReload() {
   reloading = false;
   reloadWrapEl.classList.add('hidden');
   Snd.reloadEnd();
+  tutorialReloaded();
 }
 
 function shoot() {
@@ -126,7 +119,7 @@ function shoot() {
 
 function damageEnemy(enemy, dmg, point) {
   if (enemy.rest) alertRestRobots();
-  enemy.hp -= dmg;
+  enemy.hp -= tutorialDamage(enemy, dmg);
   enemy.flashT = 0.08;
   enemy.flinchT = 0.2;
   enemy.mat.emissive.setHex(0xffffff);
@@ -147,16 +140,24 @@ function damageEnemy(enemy, dmg, point) {
   else if (!enemy.halfDone && enemy.hp <= enemy.maxHp / 2) startCollapse(enemy);
 }
 
-function killEnemy(enemy) {
+function unregisterEnemy(enemy) {
   const idx = enemies.indexOf(enemy);
-  if (idx === -1) return;
+  if (idx === -1) return false;
   enemies.splice(idx, 1);
   const mi = enemyMeshes.indexOf(enemy.mesh);
   if (mi !== -1) enemyMeshes.splice(mi, 1);
+  return true;
+}
+
+function killEnemy(enemy) {
+  if (!unregisterEnemy(enemy)) return;
+  const practice = isTutorialRobot(enemy);
   resetClapPose(enemy);
   leaveEnemyRemains(enemy);
-  changeDebt(enemy, false);
-  kills++;
+  if (!practice) {
+    changeDebt(enemy, false);
+    kills++;
+  }
 
   if (enemy.isBoss) {
     burst(enemy.mesh.position, 0xffffff, 40, 16);
@@ -172,7 +173,7 @@ function killEnemy(enemy) {
     Snd.kill();
   }
 
-  if (!enemy.revived) {
+  if (!practice && !enemy.revived) {
     combo++;
     comboT = CFG.comboWindow;
     const mult = Math.min(combo, CFG.maxCombo);
@@ -218,7 +219,7 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
 function dashHitEnemies() {
   if (dashT <= 0) return;
   for (const e of enemies) {
-    if (e.rest || e.downT > 0) continue;
+    if (e.rest || e.downT > 0 || !tutorialAllowsDashHit(e)) continue;
     const dx = e.mesh.position.x - player.x;
     const dz = e.mesh.position.z - player.z;
     const r = e.radius + CFG.playerRadius + 1.0; // широкий радиус — рывок сбивает группу врагов

@@ -45,7 +45,7 @@ function updateHud(dt) {
     waveEl.textContent = waveLabel;
     hudCache.wave = waveLabel;
   }
-  const remaining = toSpawn + enemies.length;
+  const remaining = toSpawn + enemies.length - (factory?.floor?.tutorial?.robots.length ?? 0);
   if (remaining !== hudCache.enemies) { enemiesEl.textContent = remaining; hudCache.enemies = remaining; }
   const mult = Math.min(Math.max(combo, 1), CFG.maxCombo);
   if (mult !== hudCache.combo) { comboEl.textContent = '×' + mult; hudCache.combo = mult; }
@@ -66,7 +66,7 @@ function updateHud(dt) {
     reserveEl.textContent = reserves[weaponIdx] === Infinity ? '∞' : reserves[weaponIdx];
     hudCache.reserve = reserves[weaponIdx];
   }
-  const target = finishTarget();
+  const target = latheInReach() ? null : finishTarget();
   finishHint.hidden = !target;
   if (target) {
     const cost = target.grab ? CFG.grabCost : 1;

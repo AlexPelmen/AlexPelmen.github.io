@@ -79,6 +79,7 @@ function tryDash() {
   dashT = CFG.dashTime;
   dashIFrameT = CFG.dashIframe;
   Snd.dash();
+  tutorialDashed();
 }
 
 function updatePlayer(dt) {

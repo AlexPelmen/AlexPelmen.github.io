@@ -1,0 +1,48 @@
+#tutorial-hint {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 90vw);
+  padding: 11px 15px;
+  border: 1px solid #6affdb;
+  border-left-width: 4px;
+  background: #071329ee;
+  color: #e6fff6;
+  line-height: 1.35;
+  text-align: center;
+}
+
+#tutorial-note {
+  margin-top: 5px;
+  color: #aed2ca;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+#lathe-dialog {
+  margin: auto;
+  width: min(92vw, 465px);
+  max-height: 92vh;
+  padding: clamp(18px, 5vw, 40px);
+  overflow: auto;
+  color: #e6fff6;
+}
+
+#lathe-dialog::backdrop {
+  background: #030509ad;
+  backdrop-filter: blur(5px);
+}
+
+#lathe-dialog .title { letter-spacing: .12em; }
+#lathe-dialog .btn {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 11px 12px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.weapon-slot[hidden] { display: none; }

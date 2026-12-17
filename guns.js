@@ -108,7 +108,8 @@ function applyGunVisual() {
 }
 
 function switchWeapon(idx) {
-  if (idx === weaponIdx || state !== 'playing' || finisher) return;
+  if (idx === weaponIdx || !weaponAvailable(idx) || finisher) return;
+  if (state !== 'playing' && state !== 'machining') return;
   mags[weaponIdx] = mag;
   weaponIdx = idx;
   mag = mags[idx];
@@ -126,6 +127,17 @@ function switchWeapon(idx) {
 }
 
 function updateWeaponSlots() {
-  weaponSlotEls.forEach((el, i) => el.classList.toggle('active', i === weaponIdx));
+  weaponSlotEls.forEach((slot, index) => {
+    slot.hidden = !weaponAvailable(index);
+    slot.classList.toggle('active', index === weaponIdx);
+  });
+}
+
+function cycleWeapon(step) {
+  let index = weaponIdx;
+  do {
+    index = (index + step + WEAPONS.length) % WEAPONS.length;
+  } while (!weaponAvailable(index));
+  switchWeapon(index);
 }
 

@@ -35,7 +35,8 @@ function nearestFallenRobot() {
 
 function finishTarget() {
   if (state !== 'playing' || factoryLocked() || dashT > 0 || throwBack || finisher) return null;
-  return aimedRobot() || nearestFallenRobot();
+  const target = aimedRobot() || nearestFallenRobot();
+  return tutorialAllowsFinisher(target) ? target : null;
 }
 
 function interact() {
@@ -45,6 +46,8 @@ function interact() {
     if (finisher.grab) tapGrab();
     return;
   }
+  if (tryOpenLathe()) return;
+  if (factory?.floor?.tutorial && nearPortal(factory.floor.exit)) return usePortal();
   const target = finishTarget();
   if (!target) return usePortal();
   if (!spendEnergy(target.grab ? CFG.grabCost : 1)) return usePortal();
@@ -78,14 +81,16 @@ function resetFinisher() {
 
 function finishImpact(action) {
   const { enemy, point } = action;
-  enemy.hp = 0;
   burst(point, 0xffdf83, 25, 9);
   Snd.tone('triangle', 155, 32, .18, .35);
   shake = Math.max(shake, .55);
+  const practice = isTutorialRobot(enemy);
+  enemy.hp = 0;
   killEnemy(enemy);
   grantFinisherReward(enemy);
   resetFinisher();
-  applauseTime = APPLAUSE_DURATION;
+  if (practice) advanceTutorialFinisher(action);
+  else applauseTime = APPLAUSE_DURATION;
   finishRecovery = { turn: action.turn, tilt: action.tilt, time: 0 };
 }
 
