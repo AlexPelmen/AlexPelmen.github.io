@@ -7,6 +7,7 @@ const tutorialNote = document.getElementById('tutorial-note');
 function startTutorial(floor) {
   floor.tutorial = { step: 'shoot', robots: [] };
   spawnTutorialRobot(floor.tutorial, 3, 21);
+  startTutorialFocus(floor.tutorial, floor.tutorial.robots[0]);
 }
 
 function spawnTutorialRobot(lesson, x, z) {
@@ -16,6 +17,54 @@ function spawnTutorialRobot(lesson, x, z) {
 
 function isTutorialRobot(enemy) {
   return factory?.floor?.tutorial?.robots.includes(enemy) ?? false;
+}
+
+function startTutorialFocus(lesson, enemy) {
+  const point = enemy.mesh.position;
+  const eye = new THREE.Vector3(player.x, player.y + CFG.eyeHeight, player.z);
+  const x = point.x - eye.x, z = point.z - eye.z;
+  const targetYaw = Math.atan2(-x, -z);
+  const turn = targetYaw - camera.rotation.y;
+  const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const chest = point.y + enemy.def.hipY + .28;
+  lesson.focus = {
+    time: 0, duration: .36 + .24 * Math.abs(delta) / Math.PI,
+    origin: camera.position.clone(), eye,
+    yaw: camera.rotation.y, pitch: camera.rotation.x, roll: camera.rotation.z,
+    delta, targetPitch: Math.atan2(chest - eye.y, Math.hypot(x, z)), fov: camera.fov,
+  };
+  firing = false;
+  player.kx = player.kz = 0;
+  finishRecovery = null;
+  shake = walkBobAmp = 0;
+}
+
+function tutorialFocusBlocksInput(key) {
+  return !!factory?.floor?.tutorial?.focus && !['Escape', 'KeyM', 'KeyN'].includes(key);
+}
+
+function updateTutorialFocus(dt, clockStep) {
+  const floor = factory?.floor;
+  const lesson = floor?.tutorial;
+  const focus = lesson?.focus;
+  if (!focus) return false;
+  focus.time += clockStep;
+  const blend = THREE.MathUtils.smoothstep(focus.time, 0, focus.duration);
+  const lerp = THREE.MathUtils.lerp;
+  yaw = focus.yaw + focus.delta * blend;
+  pitch = lerp(focus.pitch, focus.targetPitch, blend);
+  camera.position.lerpVectors(focus.origin, focus.eye, blend);
+  camera.rotation.set(pitch, yaw, focus.roll * (1 - blend));
+  camera.fov = lerp(focus.fov, 75, blend);
+  camera.updateProjectionMatrix();
+  updateEnemies(dt);
+  updateEnemyRemains(dt);
+  updateGroundShadows();
+  updateParticles(dt);
+  updateTracers(dt);
+  if (focus.time >= focus.duration + .2) lesson.focus = null;
+  updateMission(floor);
+  return true;
 }
 
 function tutorialDamage(enemy, damage) {
@@ -94,11 +143,15 @@ function updateTutorial(floor) {
     const z = playerInRow ? firstZ + 3 : firstZ;
     for (const x of row) spawnTutorialRobot(lesson, x, z);
     lesson.step = 'crowd';
+    startTutorialFocus(lesson, lesson.robots[1]);
   }
-  if (lesson?.step !== 'crowd') return;
-  const hit = lesson.robots.filter(robot => robot.halfDone);
-  if (hit.length && hit.every(robot => robot.downT === 0 || robot.downT >= FALL_DUR)) {
-    clearTutorialRobots(lesson);
+  if (lesson?.step !== 'crowd' || !lesson.robots.some(robot => robot.halfDone)) return;
+  for (const robot of lesson.robots) {
+    if (!robot.halfDone) startCollapse(robot);
+  }
+  if (lesson.robots.every(robot => robot.downT >= FALL_DUR)) {
+    // После падения эти же роботы встают и переходят к обычному бою.
+    lesson.robots.length = 0;
     lesson.step = 'lathe';
   }
 }
@@ -115,8 +168,8 @@ const tutorialPrompts = {
 
 function updateTutorialHint(floor) {
   const step = floor.tutorial?.step;
-  tutorialPanel.hidden = !step;
-  if (!step) return;
+  tutorialPanel.hidden = !step || !!floor.tutorial.focus;
+  if (tutorialPanel.hidden) return;
   let prompt = tutorialPrompts[step];
   let note = 'Можно сразу подойти к станку или вызвать лифт.';
   if (step === 'grab' && finisher?.grab) {

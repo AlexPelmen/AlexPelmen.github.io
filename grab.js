@@ -44,6 +44,7 @@ function beginGrab(enemy) {
   const scale = clamp(clearance / (enemy.def.torso[0] * 3.8), .24, 1);
   finisher = {
     enemy, grab: true, started: performance.now(), taps: 0, slamAt: null, pulse: 0,
+    timeLimit: isTutorialRobot(enemy) ? Infinity : GRAB_SECONDS,
     start, scale, angle: enemy.faceYaw, turn: 0,
   };
   guns[weaponIdx].visible = false;
@@ -64,7 +65,7 @@ function endGrab() {
 function tapGrab() {
   const a = finisher;
   const t = (performance.now() - a.started) / 1000;
-  if (t >= GRAB_SECONDS || a.slamAt !== null) return;
+  if (t >= a.timeLimit || a.slamAt !== null) return;
   a.taps++;
   a.pulse = 1;
   Snd.tone('triangle', 240 + 60 * a.taps, 120, .06, .08);
@@ -114,7 +115,7 @@ function advanceThrow(dt) {
 function updateGrab(dt) {
   const a = finisher, e = a.enemy;
   const t = (performance.now() - a.started) / 1000;
-  if (a.slamAt === null && t >= GRAB_SECONDS) return failGrab(a);
+  if (a.slamAt === null && t >= a.timeLimit) return failGrab(a);
 
   const pull = THREE.MathUtils.smoothstep(t, 0, GRAB_PULL_SECONDS);
   const slam = a.slamAt === null ? 0 : THREE.MathUtils.smoothstep(t, a.slamAt, a.slamAt + SLAM_SECONDS);

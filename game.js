@@ -93,7 +93,7 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (state === 'crafting' || state === 'machining') return;
+  if (state === 'crafting' || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) interact();
   if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
@@ -125,7 +125,7 @@ window.addEventListener('blur', () => {
 });
 
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || finisher || factoryLocked() || document.pointerLockElement !== container) return;
+  if (state !== 'playing' || finisher || factoryLocked() || tutorialFocusBlocksInput() || document.pointerLockElement !== container) return;
   yaw -= e.movementX * CFG.mouseSens;
   pitch -= e.movementY * CFG.mouseSens;
   const lim = Math.PI / 2 - 0.05;
@@ -133,13 +133,13 @@ document.addEventListener('mousemove', (e) => {
 });
 
 document.addEventListener('mousedown', (e) => {
-  if (e.button === 0 && state === 'playing') { firing = true; firedThisPress = false; }
+  if (e.button === 0 && state === 'playing' && !tutorialFocusBlocksInput()) { firing = true; firedThisPress = false; }
 });
 document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('wheel', (e) => {
-  if (state !== 'playing' || factoryLocked()) return;
+  if (state !== 'playing' || factoryLocked() || tutorialFocusBlocksInput()) return;
   cycleWeapon(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
 
@@ -195,7 +195,7 @@ function frame(now) {
     elapsed += factory ? clockStep : dt;
     if (factoryLocked()) {
       updateEscape(clockStep);
-    } else {
+    } else if (!updateTutorialFocus(dt, clockStep)) {
       updateCombat(dt, clockStep);
     }
     if (state === 'playing') RoomAudio.update();

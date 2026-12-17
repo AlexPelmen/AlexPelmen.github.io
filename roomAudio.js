@@ -1,6 +1,8 @@
 'use strict';
 
 const LIFT_MOTOR = { air: .52, cutoff: 215, hum: .20, frequency: 92 };
+const OFFICE_AMBIENCE = { air: .86, cutoff: 390, hum: .19, frequency: 98, waveform: 'sine' };
+const OFFICE_LEVEL = .045;
 
 function inOffice(floor) {
   return floor?.number === 10 && player.z >= floor.entry.z;
@@ -18,6 +20,7 @@ function stepSound() {
 
 const RoomAudio = {
   lift: null,
+  office: null,
   distance: 0,
   stepping: false,
   side: -1,
@@ -54,11 +57,12 @@ const RoomAudio = {
     const ctx = Snd.ctx;
     if (ctx?.state !== 'running') return;
     const floor = factory?.floor;
+    this.updateOffice(ctx, floor);
     if (floor?.phase !== 'defence' || floor.number === 1) {
-      this.stopMotor();
+      this.lift = this.fadeHum(this.lift);
       return;
     }
-    if (!this.lift) this.lift = this.startMotor(ctx);
+    if (!this.lift) this.lift = this.startHum(ctx, LIFT_MOTOR);
     const dx = floor.exit.x - player.x, dz = floor.exit.z - player.z;
     const distance = Math.hypot(dx, dz, player.y);
     // Мотор набирает обороты после вызова и замедляется перед остановкой.
@@ -70,7 +74,16 @@ const RoomAudio = {
     this.lift.pan?.setTargetAtTime(pan, now, .08);
   },
 
-  startMotor(ctx) {
+  updateOffice(ctx, floor) {
+    if (!inOffice(floor)) {
+      this.office = this.fadeHum(this.office, .14);
+    } else if (!this.office) {
+      this.office = this.startHum(ctx, OFFICE_AMBIENCE);
+      this.office.level.setTargetAtTime(OFFICE_LEVEL, ctx.currentTime, .24);
+    }
+  },
+
+  startHum(ctx, sound) {
     const mix = ctx.createGain();
     mix.gain.value = 0;
     const stereo = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
@@ -84,17 +97,17 @@ const RoomAudio = {
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.Q.value = .55;
-    filter.frequency.value = LIFT_MOTOR.cutoff;
+    filter.frequency.value = sound.cutoff;
     const air = ctx.createGain();
-    air.gain.value = LIFT_MOTOR.air;
+    air.gain.value = sound.air;
     noise.connect(filter);
     filter.connect(air);
     air.connect(mix);
     const motor = ctx.createOscillator();
-    motor.type = 'triangle';
-    motor.frequency.value = LIFT_MOTOR.frequency;
+    motor.type = sound.waveform ?? 'triangle';
+    motor.frequency.value = sound.frequency;
     const hum = ctx.createGain();
-    hum.gain.value = LIFT_MOTOR.hum;
+    hum.gain.value = sound.hum;
     motor.connect(hum);
     hum.connect(mix);
     noise.start();
@@ -102,19 +115,19 @@ const RoomAudio = {
     return { noise, motor, level: mix.gain, pan: stereo?.pan };
   },
 
-  stopMotor() {
-    const voice = this.lift;
-    if (!voice) return;
+  fadeHum(voice, fade = .025) {
+    if (!voice) return null;
     const now = Snd.ctx.currentTime;
-    voice.level.setTargetAtTime(0, now, .025);
-    voice.noise.stop(now + .15);
-    voice.motor.stop(now + .15);
-    this.lift = null;
+    voice.level.setTargetAtTime(0, now, fade);
+    voice.noise.stop(now + 6 * fade);
+    voice.motor.stop(now + 6 * fade);
+    return null;
   },
 
   stop() {
     this.distance = 0;
     this.stepping = false;
-    this.stopMotor();
+    this.lift = this.fadeHum(this.lift);
+    this.office = this.fadeHum(this.office);
   },
 };
