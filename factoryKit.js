@@ -10,6 +10,8 @@ function factoryKit() {
   };
   const batches = new Map();
   const solid = new THREE.MeshPhongMaterial({ color: 0x585973, specular: 0x161729, flatShading: true });
+  const smooth = solid.clone();
+  smooth.flatShading = false;
   const lit = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
   const pose = new THREE.Object3D();
@@ -77,7 +79,7 @@ function factoryKit() {
 
   function dispose() {
     scene.remove(root);
-    const resources = new Set([...Object.values(shapes), solid, lit, proxyMat]);
+    const resources = new Set([...Object.values(shapes), solid, smooth, lit, proxyMat]);
     root.traverse(obj => {
       if (obj.isInstancedMesh) obj.dispose();
       if (obj.geometry) resources.add(obj.geometry);
@@ -91,6 +93,7 @@ function factoryKit() {
   return {
     root, collider, sign, finish, dispose,
     box: part.bind(null, 'box'), tube: part.bind(null, 'tube'), ball: part.bind(null, 'ball'),
+    smoothBall: (color, x, y, z, w, h, d) => part('ball', color, x, y, z, w, h, d, smooth),
   };
 }
 

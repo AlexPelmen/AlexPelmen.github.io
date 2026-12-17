@@ -38,6 +38,7 @@ function initEnemyBatches() {
     const index = Number(flashing);
     if (!materials[index]) {
       materials[index] = source.clone();
+      materials[index].onBeforeCompile = source.onBeforeCompile;
       materials[index].color.setHex(0xffffff);
     }
     return materials[index];

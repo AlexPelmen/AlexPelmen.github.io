@@ -8,37 +8,51 @@ function addGlove(pos, colors, phone) {
   const normal = new THREE.Vector3(), side = new THREE.Vector3();
   const color = new THREE.Color();
 
-  function face(a, b, c, d, tint) {
-    normal.subVectors(b, a).cross(side.subVectors(d, a));
-    if (normal.lengthSq() < 1e-8) normal.subVectors(c, a).cross(side.subVectors(d, a));
+  function accumulateFaceNormal(corners) {
+    const [a, b, c, d] = corners;
+    normal.subVectors(b.point, a.point).cross(side.subVectors(d.point, a.point));
+    if (normal.lengthSq() < 1e-8) normal.subVectors(c.point, a.point).cross(side.subVectors(d.point, a.point));
     normal.normalize();
-    const { x, y, z } = normal;
-    const light = .37 + .46 * z + .75 * y - .14 * x;
-    const brightness = tint === trim ? 1 : Math.max(.39, light);
-    const rim = tint === trim ? 0 : Math.max(0, y * .92 - x * .38 - .54) ** 2;
-    color.setHex(tint).multiplyScalar(brightness);
-    for (const p of [a,b,c, a,c,d]) {
+    for (const corner of corners) corner.normal.add(normal);
+  }
+
+  function paintFace([a, b, c, d], tint) {
+    color.setHex(tint);
+    for (const vertex of [a, b, c, a, c, d]) {
+      const { x, y, z } = normal.copy(vertex.normal).normalize();
+      const light = .37 + .46 * z + .75 * y - .14 * x;
+      const brightness = tint === trim ? 1 : Math.max(.39, light);
+      const rim = tint === trim ? 0 : Math.max(0, y * .92 - x * .38 - .54) ** 2;
+      const p = vertex.point;
       pos.push(p.x, p.y, p.z);
-      colors.push(color.r + rim * 1.4, color.g + rim * .86, color.b + rim * 1.9);
+      colors.push(color.r * brightness + rim * 1.4, color.g * brightness + rim * .86,
+        color.b * brightness + rim * 1.9);
     }
   }
 
   function loft(rows, finger = false, n = 14) {
+    const faces = [];
     let last;
     for (const [x,y,z,w,h,angle,tint] of rows) {
       const c = Math.cos(angle), s = Math.sin(angle), ring = [];
+      const tipNormal = w === 0 && h === 0 ? new THREE.Vector3() : null;
       for (let i = 0; i < n; i++) {
         const a = i * Math.PI * 2 / n;
         const u = Math.sin(a) * w, v = Math.cos(a) * h;
-        ring.push(finger ? new THREE.Vector3(x + v*c, y + u, z - v*s)
-          : new THREE.Vector3(x + u*c, y - u*s, z + v));
+        const point = finger ? new THREE.Vector3(x + v*c, y + u, z - v*s)
+          : new THREE.Vector3(x + u*c, y - u*s, z + v);
+        ring.push({ point, normal: tipNormal ?? new THREE.Vector3() });
       }
       if (last) for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
-        face(last[i], last[j], ring[j], ring[i], typeof tint === 'function' ? tint(i) : tint);
+        const corners = [last[i], last[j], ring[j], ring[i]];
+        accumulateFaceNormal(corners);
+        faces.push({ corners, tint: typeof tint === 'function' ? tint(i) : tint });
       }
       last = ring;
     }
+    // Соседние грани используют общее освещение на стыках.
+    for (const { corners, tint } of faces) paintFace(corners, tint);
   }
 
   const angle = .76;

@@ -140,4 +140,5 @@ function shadeRemainsMaterial(shader) {
       totalEmissiveRadiance = vec3(0.0);
     }
   `);
+  shadeRobotMaterial(shader);
 }

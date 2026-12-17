@@ -19,6 +19,7 @@ function equipForeman(f) {
   f.kit.root.add(crown);
   f.crown = crown;
   const metal = new THREE.MeshPhongMaterial({ color: boss.tint });
+  metal.onBeforeCompile = shadeRobotMaterial;
   const lamp = new THREE.MeshBasicMaterial({ color: boss.tint });
   const count = director ? 7 : SHOPS.indexOf(shop) % 4 + 2;
   for (let i = 0; i < count; i++) {
