@@ -16,7 +16,7 @@
 }
 .secondary:hover { color: var(--neon-cyan); }
 .stats [hidden], #mission [hidden] { display: none; }
-#mission {
+#mission, #finish-hint {
   font-weight: 700;
   letter-spacing: 1px;
   text-shadow: 0 2px 6px #030411, 0 0 12px #02061b;
@@ -34,7 +34,7 @@
 #route { right: 30px; grid-template-columns: auto auto; text-align: right; }
 #arrow { grid-row: span 2; color: #8dffbb; margin-right: 14px; font-size: 32px; }
 #countdown { font: bold 24px Consolas, monospace; color: var(--neon-amber); }
-#use, #travel {
+#use, #travel, #finish-hint {
   position: absolute;
   left: 50%;
   top: 63%;
@@ -45,6 +45,17 @@
   white-space: nowrap;
 }
 #use:empty { display: none; }
+#grab-qte {
+  position: absolute;
+  left: 50%;
+  top: 81%;
+  transform: translate(-50%, -50%);
+  color: #a9fcff;
+  font: bold clamp(42px, 9vmin, 76px)/1 Consolas, monospace;
+  text-shadow: 0 2px 6px #030411, 0 0 18px #00eaff;
+  animation: grab-blink .55s ease-in-out infinite alternate;
+}
+@keyframes grab-blink { to { opacity: .14; } }
 #travel { top: 36%; font: bold 48px Consolas, monospace; color: #7fffd7; }
 .static #game-container::after, .sunlight #game-container::after {
   content: "";

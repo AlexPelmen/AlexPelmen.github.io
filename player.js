@@ -55,9 +55,9 @@ function tryAirJump() {
   }
 }
 
-// рывок (Shift): в направлении движения, неуязвимость, восстановление 3 сек
+// Рывок расходует общий с добиваниями запас энергии.
 function tryDash() {
-  if (state !== 'playing' || dashCdT > 0) return;
+  if (state !== 'playing' || finisher || throwBack || dashT > 0 || !spendEnergy()) return;
   let mz = 0, mx = 0;
   if (keys['KeyW']) mz += 1;
   if (keys['KeyS']) mz -= 1;
@@ -78,7 +78,6 @@ function tryDash() {
   dashDX = dx; dashDZ = dz;
   dashT = CFG.dashTime;
   dashIFrameT = CFG.dashIframe;
-  dashCdT = CFG.dashCd;
   Snd.dash();
 }
 
@@ -92,10 +91,12 @@ function updatePlayer(dt) {
   if (keys['KeyS']) mz -= 1;
   if (keys['KeyD']) mx += 1;
   if (keys['KeyA']) mx -= 1;
-  const moving = mx !== 0 || mz !== 0;
+  const moving = !finisher && !throwBack && (mx !== 0 || mz !== 0);
   const speed = CFG.playerSpeed * CFG.sprintMult * (factory?.floor.slow > 0 ? .45 : 1); // персонаж всегда бежит
 
-  if (dashing) {
+  if (throwBack) {
+    advanceThrow(dt);
+  } else if (dashing) {
     // рывок: быстрый сдвиг в выбранном направлении
     dashT -= dt;
     const dashSpeed = CFG.dashDist / CFG.dashTime;
@@ -111,7 +112,6 @@ function updatePlayer(dt) {
     player.x += dx * speed * dt;
     player.z += dz * speed * dt;
   }
-  if (dashCdT > 0) dashCdT -= dt;
   if (dashIFrameT > 0) dashIFrameT -= dt;
 
   // отбрасывание после получения урона
@@ -124,7 +124,7 @@ function updatePlayer(dt) {
   if (Math.abs(player.kz) < 0.05) player.kz = 0;
 
   // прыжок и гравитация
-  if (keys['Space'] && player.onGround) {
+  if (!finisher && !throwBack && keys['Space'] && player.onGround) {
     player.vy = CFG.jumpSpeed;
     player.onGround = false;
     player.airJumps = 1; // разрешён один прыжок в воздухе
@@ -214,12 +214,7 @@ function updateWeapon(dt) {
     reloadT -= dt;
     const pr = 1 - Math.max(0, reloadT) / w.reload;
     reloadBarEl.style.width = (pr * 100).toFixed(1) + '%';
-    if (reloadT <= 0) {
-      reloading = false;
-      mag = w.mag;
-      reloadWrapEl.classList.add('hidden');
-      Snd.reloadEnd();
-    }
+    if (reloadT <= 0) completeReload();
   } else if (firing && mag > 0 && fireT >= w.interval && (w.auto || !firedThisPress)) {
     shoot();
     firedThisPress = true;

@@ -108,7 +108,7 @@ function applyGunVisual() {
 }
 
 function switchWeapon(idx) {
-  if (idx === weaponIdx || state !== 'playing') return;
+  if (idx === weaponIdx || state !== 'playing' || finisher) return;
   mags[weaponIdx] = mag;
   weaponIdx = idx;
   mag = mags[idx];
@@ -122,6 +122,7 @@ function switchWeapon(idx) {
   updateWeaponSlots();
   hudCache.ammo = -1;
   Snd.weaponSwitch();
+  if (!mag) startReload();
 }
 
 function updateWeaponSlots() {

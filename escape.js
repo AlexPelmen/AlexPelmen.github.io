@@ -5,6 +5,9 @@ const LIFT_WAIT_SECONDS = 60;
 const FACTORY_LIMIT = 103;
 
 function clearCombat() {
+  resetFinisher();
+  resetAudience();
+  throwBack = null;
   RobotAudio.stop();
   clearEnemyRemains();
   for (const e of enemies) {
@@ -29,14 +32,17 @@ function clearCombat() {
 
 function recordFloor() {
   mags[weaponIdx] = mag;
-  factory.checkpoint = { mags: mags.slice(), weaponIdx, score, kills, elapsed };
+  factory.checkpoint = { mags: mags.slice(), reserves: reserves.slice(), weaponIdx, score, kills, elapsed,
+    resources: { ...runResources } };
 }
 
 function beginEscape(retry) {
   if (retry) {
     const saved = factory.checkpoint;
     mags.splice(0, mags.length, ...saved.mags);
+    reserves.splice(0, reserves.length, ...saved.reserves);
     ({ weaponIdx, score, kills, elapsed } = saved);
+    Object.assign(runResources, saved.resources);
     mag = mags[weaponIdx];
   } else {
     unloadWorkshop();

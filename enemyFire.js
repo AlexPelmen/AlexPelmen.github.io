@@ -1,6 +1,7 @@
 'use strict';
 
 const CHASER_SHOT_INTERVAL = 0.9;
+const CHASER_DAMAGE_FACTOR = .65;
 const CHASER_STEP_TIME = 0.66;
 const CHASER_SHOT_RANGE = 24;
 const chaserShotColor = 0xffd23f;
@@ -30,7 +31,7 @@ function updateChaserAttack(e, dt) {
   if (chaserRay.intersectObjects(obstacleMeshes, false).length > 0) return false;
 
   chaserShotOrigin.addScaledVector(chaserShotDirection, Math.min(0.65, distance * 0.5));
-  spawnProjectile(chaserShotOrigin, chaserShotDirection, e.dmg * 0.65, CHASER_PROJECTILE);
+  spawnProjectile(chaserShotOrigin, chaserShotDirection, e.dmg * CHASER_DAMAGE_FACTOR, CHASER_PROJECTILE);
   burst(chaserShotOrigin, chaserShotColor, 5, 4);
   Snd.chaserShot(distance);
   e.shotT = CHASER_SHOT_INTERVAL;

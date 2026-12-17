@@ -12,12 +12,14 @@ const player = { x: 0, y: 0, z: 10, vy: 0, onGround: true, airJumps: 0, kx: 0, k
 let hp = CFG.maxHp;
 let weaponIdx = 0, switchT = 0, firedThisPress = false;
 const mags = WEAPONS.map(w => w.mag);
+const reserves = WEAPONS.map(w => w.ammo - w.mag);
 let mag = mags[0];
 let reloading = false, reloadT = 0;
 let firing = false, fireT = 0, recoil = 0;
 let muzzleFlashT = 0;
 let walkT = 0;
-let dashT = 0, dashCdT = 0, dashIFrameT = 0; // рывок: длительность / восстановление / окно неуязвимости
+let dashT = 0, dashIFrameT = 0;
+let throwBack = null;
 let dashDX = 0, dashDZ = 0; // направление рывка
 
 // прогресс
@@ -55,6 +57,8 @@ const bannerEl = document.getElementById('wave-banner');
 const healthBarEl = document.getElementById('health-bar');
 const healthValueEl = document.getElementById('health-value');
 const ammoEl = document.getElementById('ammo-value');
+const reserveEl = document.getElementById('ammo-reserve');
+const finishHint = document.getElementById('finish-hint');
 const reloadWrapEl = document.getElementById('reload-wrap');
 const reloadBarEl = document.getElementById('reload-bar');
 const damageVigEl = document.getElementById('damage-vignette');

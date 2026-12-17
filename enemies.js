@@ -143,6 +143,7 @@ function updateEnemies(dt) {
 
     // при половинном HP: падение и конвульсии — движение приостановлено
     if (e.downT > 0) { updateCollapse(e, dt); continue; }
+    if (audienceActive() && !e.rest) { watchFinisher(e, dt); continue; }
 
     if (e.rest) {
       updateRestRobot(e, dt);
@@ -216,7 +217,7 @@ function updateEnemies(dt) {
     const a = enemies[i];
     for (let j = i + 1; j < enemies.length; j++) {
       const b = enemies[j];
-      if (a.rest?.seatedFrom || b.rest?.seatedFrom) continue;
+      if (a.rest?.seatedFrom || b.rest?.seatedFrom || a === finisher?.enemy || b === finisher?.enemy) continue;
       const dx = a.mesh.position.x - b.mesh.position.x;
       const dz = a.mesh.position.z - b.mesh.position.z;
       const minD = a.radius + b.radius + 0.1;
@@ -232,10 +233,12 @@ function updateEnemies(dt) {
       }
     }
   }
-  if (factory) {
+  if (factory || audienceActive()) {
     for (const e of enemies) {
-      if (e.rest?.seatedFrom) continue;
+      if (e.rest?.seatedFrom || e === finisher?.enemy) continue;
+      if (finisher && !e.downT) keepAudienceDistance(e);
       collideEnemyCrates(e);
+      if (audienceActive()) e.mesh.position.x = clamp(e.mesh.position.x, -29.7 + e.radius, 29.7 - e.radius);
       e.mesh.position.z = clamp(e.mesh.position.z, -29.7 + e.radius, 29.7 - e.radius);
     }
   }

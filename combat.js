@@ -29,12 +29,30 @@ window.addEventListener('keydown', e => {
   }
 });
 
+function resetAmmo() {
+  WEAPONS.forEach((w, i) => {
+    mags[i] = w.mag;
+    reserves[i] = w.ammo - w.mag;
+  });
+  weaponIdx = 0;
+  mag = mags[0];
+}
+
 function startReload() {
-  if (state !== 'playing' || reloading || mag >= WEAPONS[weaponIdx].mag) return;
+  if (state !== 'playing' || reloading || !reserves[weaponIdx] || mag >= WEAPONS[weaponIdx].mag) return;
   reloading = true;
   reloadT = WEAPONS[weaponIdx].reload;
   reloadWrapEl.classList.remove('hidden');
   Snd.reloadStart();
+}
+
+function completeReload() {
+  const amount = Math.min(WEAPONS[weaponIdx].mag - mag, reserves[weaponIdx]);
+  mag += amount;
+  reserves[weaponIdx] -= amount;
+  reloading = false;
+  reloadWrapEl.classList.add('hidden');
+  Snd.reloadEnd();
 }
 
 function shoot() {
@@ -135,7 +153,9 @@ function killEnemy(enemy) {
   enemies.splice(idx, 1);
   const mi = enemyMeshes.indexOf(enemy.mesh);
   if (mi !== -1) enemyMeshes.splice(mi, 1);
+  resetClapPose(enemy);
   leaveEnemyRemains(enemy);
+  changeDebt(enemy, false);
   kills++;
 
   if (enemy.isBoss) {
@@ -165,13 +185,13 @@ function killEnemy(enemy) {
 
 function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   if (state !== 'playing') return;
-  if (dashIFrameT > 0) return; // неуязвимость: рывок + окно после
+  if (dashIFrameT > 0 || audienceActive()) return;
   hp -= amount;
   if (factory) factory.floor.turn = 0;
   timeSinceDamage = 0;
   dmgFlash = 0.4;
   shake = Math.min(shake + amount * 0.03, 1.4);
-  // реакция на урон: отброс от источника и доворот камеры к нему
+  // Реакция на урон: отброс от источника и случайный поворот камеры.
   if (srcX !== undefined) {
     let kx = player.x - srcX, kz = player.z - srcZ;
     const kd = Math.hypot(kx, kz);
@@ -183,7 +203,8 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
       let dYaw = targetYaw - yaw;
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-      yaw += dYaw * 0.6; // доворот на 60% угла
+      const turnDirection = Math.random() < 0.5 ? -1 : 1;
+      yaw += Math.abs(dYaw) * 0.15 * turnDirection;
     }
   }
   Snd.hurt(source);

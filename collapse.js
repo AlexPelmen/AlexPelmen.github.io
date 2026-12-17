@@ -5,6 +5,7 @@
 const FALL_DUR = 0.5, RISE_DUR = 0.5;
 
 function startCollapse(e) {
+  resetClapPose(e);
   cancelTankRevival(e);
   e.halfDone = true;
   e.downT = 0.0001;
@@ -42,6 +43,7 @@ function measureLift(e) {
 }
 
 function updateCollapse(e, dt) {
+  if (finisher?.enemy === e) return;
   const t = e.downT + dt;
   const dur = e.downDur;
 

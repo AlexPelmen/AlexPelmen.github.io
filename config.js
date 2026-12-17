@@ -21,7 +21,10 @@ const CFG = {
   lowHpThreshold: 30,
   dashDist: 9,          // дистанция рывка (Shift)
   dashTime: 0.25,       // длительность рывка (сек)
-  dashCd: 3,            // восстановление рывка (сек)
+  maxEnergy: 4, energyInterval: 3,
+  grabCost: 3, grabReach: 3,
+  initialDebt: 200000,
+  prices: { runner: 50, chaser: 100, tank: 500, boss: 10000 },
   dashKnock: 7,         // отбрасывание врага рывком
   dashIframe: 0.6,      // окно неуязвимости: рывок + короткое время после
   dashFov: 116,         // FOV во время рывка — сильный эффект стремления
@@ -40,10 +43,10 @@ const CREATURE_DEFS = {
 };
 
 const WEAPONS = [
-  { name: 'ШТУРМ', dmg: 25,  interval: 0.105, mag: 30, reload: 1.35, spread: 0.028, pellets: 1, auto: true,  recoil: 2.0, shake: 0,    color: 0x00e5ff, snd: 'rifle' },
-  { name: 'ДРОБЬ', dmg: 84,  interval: 0.8,   mag: 6,  reload: 2.1,  spread: 0.24,  pellets: 8, auto: false, recoil: 5.5, viewKick: 10, pushBack: 2.4, shake: 0.28, color: 0xff9500, snd: 'shotgun' },
-  { name: 'СНАЙП', dmg: 260, interval: 1.05,  mag: 5,  reload: 1.9,  spread: 0.005, pellets: 1, auto: false, recoil: 7.0, viewKick: 13, pushBack: 3.3, shake: 0.4,  color: 0xa24bff, snd: 'sniper', pierce: 5 },
-  { name: 'ПИСТОЛЕТ', dmg: 16, interval: 0.24, mag: 12, reload: 1.1, spread: 0.012, pellets: 1, auto: false, recoil: 1.6, shake: 0.03, color: 0x39ff88, snd: 'pistol', hitsToKill: { runner: 3 } },
+  { name: 'ШТУРМ', ammo: 270, dmg: 25,  interval: 0.105, mag: 30, reload: 1.35, spread: 0.028, pellets: 1, auto: true,  recoil: 2.0, shake: 0,    color: 0x00e5ff, snd: 'rifle' },
+  { name: 'ДРОБЬ', ammo: 50, dmg: 84,  interval: 0.8,   mag: 6,  reload: 2.1,  spread: 0.24,  pellets: 8, auto: false, recoil: 5.5, viewKick: 10, pushBack: 2.4, shake: 0.28, color: 0xff9500, snd: 'shotgun' },
+  { name: 'СНАЙП', ammo: 50, dmg: 260, interval: 1.05,  mag: 5,  reload: 1.9,  spread: 0.005, pellets: 1, auto: false, recoil: 7.0, viewKick: 13, pushBack: 3.3, shake: 0.4,  color: 0xa24bff, snd: 'sniper', pierce: 5 },
+  { name: 'ПИСТОЛЕТ', ammo: Infinity, dmg: 16, interval: 0.24, mag: 12, reload: 1.1, spread: 0.012, pellets: 1, auto: false, recoil: 1.6, shake: 0.03, color: 0x39ff88, snd: 'pistol', hitsToKill: { runner: 3 } },
 ];
 
 const BOSS = { hp: 1500, speed: 4.2, radius: 2.6, dmg: 30, score: 3000, color: 0xff1744 };

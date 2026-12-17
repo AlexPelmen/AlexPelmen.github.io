@@ -212,7 +212,7 @@ function loadWorkshop(inTransit = false) {
   Object.assign(player, { x: number === 10 ? -1.05 : 0, y: 0, z: number === 10 ? 35.025 : 33.6, vy: 0,
     onGround: true, airJumps: 0, kx: 0, kz: 0 });
   yaw = number === 10 ? .38 : 0;
-  dashT = dashCdT = dashIFrameT = shake = 0;
+  dashT = dashIFrameT = shake = 0;
   pitch = number === 10 ? -.008 : 0;
   camera.fov = 75;
   camera.updateProjectionMatrix();

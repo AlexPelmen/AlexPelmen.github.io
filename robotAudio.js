@@ -12,6 +12,7 @@ const RobotAudio = {
   },
 
   stop() {
+    stopCheering();
     for (const [e, voice] of this.voices) this.release(e, voice);
     this.cooldown = 0;
   },
@@ -24,6 +25,7 @@ const RobotAudio = {
     this.cooldown = .04;
     const walking = [], fallen = [];
     for (const e of enemies) {
+      if (finisher?.grab && finisher.enemy === e) continue;
       const down = e.downT > 0;
       if (down ? e.downT < FALL_DUR || e.downT > e.downDur - RISE_DUR
                : !e.walking || !e.onGround) continue;
@@ -40,6 +42,7 @@ const RobotAudio = {
       if (list.length > limit) list.pop();
     }
     const selected = walking.concat(fallen);
+    if (finisher?.grab) selected.push({ e: finisher.enemy, down: true, dx: 0, dz: 0, dist2: 0 });
     for (const [e, voice] of this.voices) {
       if (!selected.some(item => item.e === e)) this.release(e, voice);
     }
@@ -63,7 +66,7 @@ const RobotAudio = {
     const name = down ? 'modem' : step % 2 ? 'reverse' : 'forward';
     const rate = down ? (e.type === 'tank' ? .95 : 1)
       : (e.isBoss ? .66 : e.type === 'tank' ? .79 : e.type === 'chaser' ? .93 : 1.06);
-    const offset = down ? (e.downT - FALL_DUR) * rate : 0;
+    const offset = down ? Math.max(0, e.downT - FALL_DUR) * rate : 0;
     const voice = Snd.sample(name, 0, rate, pan, offset);
     voice.gain.setTargetAtTime(volume, Snd.ctx.currentTime, .006);
     voice.step = step;

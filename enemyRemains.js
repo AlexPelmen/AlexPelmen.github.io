@@ -110,6 +110,7 @@ function removeEnemyRemains(corpse) {
 
 function reviveEnemy(corpse) {
   const enemy = corpse.enemy;
+  changeDebt(enemy, true);
   removeEnemyRemains(corpse);
   enemyRemains.splice(enemyRemains.indexOf(corpse), 1);
   Object.assign(enemy, {

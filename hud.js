@@ -62,6 +62,19 @@ function updateHud(dt) {
     lowhpVigEl.classList.toggle('hidden', !low);
   }
   if (mag !== hudCache.ammo) { ammoEl.textContent = mag; hudCache.ammo = mag; }
+  if (reserves[weaponIdx] !== hudCache.reserve) {
+    reserveEl.textContent = reserves[weaponIdx] === Infinity ? '∞' : reserves[weaponIdx];
+    hudCache.reserve = reserves[weaponIdx];
+  }
+  const target = finishTarget();
+  finishHint.hidden = !target;
+  if (target) {
+    const cost = target.grab ? CFG.grabCost : 1;
+    const text = runResources.energy < cost ? (target.grab ? 'Нужно ' + cost + ' заряда' : 'Нет энергии')
+      : target.grab ? '[E] Схватить робота (−' + cost + ')' : '[E] Добить робота';
+    if (finishHint.textContent !== text) finishHint.textContent = text;
+  }
+  missionUI.use.hidden = !!target || !!finisher;
   if (bossRef) {
     const pct = Math.round(Math.max(0, bossRef.hp / bossRef.maxHp) * 100);
     if (pct !== hudCache.boss) { bossBarEl.style.width = pct + '%'; hudCache.boss = pct; }

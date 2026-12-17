@@ -171,6 +171,46 @@ function makeSoundBank(ctx) {
     });
   }
 
+  function clap() {
+    let high = 0, mid = 0, low = 0;
+    return render(.11, t => {
+      const n = noise();
+      high += .48 * (n - high);
+      mid += .18 * (n - mid);
+      low += .055 * (n - low);
+      const snap = (3.4 * (high - mid) + 1.2 * (n - high)) * burst(t, 0, .0035);
+      const palm = 3.9 * (mid - low) * (burst(t, .0009, .007) + .48 * burst(t, .0037, .008));
+      const reflections = (high - low) * (.3 * burst(t, .018, .012) + .18 * burst(t, .033, .016));
+      return tanh(snap + palm + reflections);
+    });
+  }
+
+  // Толпа роботов. Голоса вступают вразнобой, меняют высоту и затихают вместе.
+  function cheer() {
+    const voices = Array.from({ length: 16 }, (_, i) => ({
+      start: .04 + i * .056, length: .68 + .27 * noise() + (i % 3) * .21,
+      pitch: 235 + 92 * noise(), phase: 0, vibrato: 28 + 9 * noise(),
+    }));
+    let air = 0, low = 0;
+    return render(APPLAUSE_DURATION, t => {
+      const n = noise();
+      air += .34 * (n - air);
+      low += .05 * (air - low);
+      let value = .68 * (air - low);
+      for (const voice of voices) {
+        const x = (t - voice.start) / voice.length;
+        if (x < 0 || x >= 1) continue;
+        const sweep = sin(Math.PI * x ** .62);
+        const f = voice.pitch * (.88 + .99 * sweep + .035 * sin(voice.vibrato * t));
+        voice.phase += tau * f / hz;
+        const p = voice.phase;
+        const vowel = sin(p) + .6 * sin(2 * p) + .25 * sin(3 * p) + .12 * sin(6 * p);
+        value += vowel * .15 * min(1, x * 12, (1 - x) * 4) * (.8 + .2 * n);
+      }
+      return tanh(value) * min(1, t * 7, (APPLAUSE_DURATION - t) * 3);
+    });
+  }
+
   return {
     rifle: shot(.31, 74, .049, 1.75, .066, [[.031, .44], [.072, .21]]),
     shotgun: shot(.61, 49, .104, 1.35, .218, [[.012, .94], [.047, .53], [.128, .36]]),
@@ -181,5 +221,6 @@ function makeSoundBank(ctx) {
     tileStep: footstep(.17, 91, .88, .37),
     shopStep: footstep(.25, 78, 1.4, .75),
     liftStep: footstep(.2, 119, .55, .54),
+    clap: clap(), cheer: cheer(),
   };
 }

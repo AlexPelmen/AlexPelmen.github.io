@@ -1,13 +1,5 @@
 'use strict';
 
-/* =====================================================================
-   NEON ARENA — быстрый неоновый 3D-шутер на Three.js r128
-   Управление: WASD — движение, мышь — обзор, ЛКМ — огонь,
-   Shift — рывок, Пробел — прыжок, R — перезарядка, Esc — пауза.
-   ===================================================================== */
-
-/* --------------------------- состояния и экраны --------------------------- */
-
 let mode = 'escape';
 
 function startGame() {
@@ -16,14 +8,14 @@ function startGame() {
   resetRifleBoost(retry);
   score = 0; kills = 0; wave = 0; elapsed = 0;
   hp = CFG.maxHp;
-  for (let i = 0; i < mags.length; i++) mags[i] = WEAPONS[i].mag;
-  weaponIdx = 0; mag = mags[0];
+  resetAmmo();
   combo = 0; comboT = 0; timeSinceDamage = 99;
   reloading = false; reloadT = 0; fireT = 0; firing = false; recoil = 0;
   yaw = 0; pitch = 0;
   player.x = 0; player.y = 0; player.z = 10; player.vy = 0; player.onGround = true; player.airJumps = 0;
   player.kx = 0; player.kz = 0;
-  dashT = 0; dashCdT = 0; dashIFrameT = 0;
+  dashT = dashIFrameT = 0;
+  resetResources();
   shake = 0; dmgFlash = 0; hitmarkerT = 0; lastVigOp = -1;
   waveActive = false; waveBreakT = 0; toSpawn = 0; spawnT = 0;
 
@@ -56,6 +48,7 @@ function startGame() {
 function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
+  if (finisher?.grab) finisher.pausedAt = performance.now();
   keys.KeyE = false;
   if (factory) factory.floor.turn = 0;
   RobotAudio.stop();
@@ -72,6 +65,7 @@ function resumeGame() {
   state = 'playing';
   Music.resume();
   lastTime = performance.now();
+  if (finisher?.grab) finisher.started += lastTime - finisher.pausedAt;
 }
 
 function gameOver(won = false) {
@@ -89,8 +83,6 @@ function gameOver(won = false) {
   gameoverScreen.classList.remove('hidden');
 }
 
-/* --------------------------- ввод --------------------------- */
-
 function requestLock() {
   try {
     const p = container.requestPointerLock();
@@ -102,7 +94,8 @@ function requestLock() {
 
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (e.code === 'KeyE' && !e.repeat) usePortal();
+  if (e.code === 'KeyE' && !e.repeat) interact();
+  if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
   if (factoryLocked() && e.code !== 'Escape') return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tryAirJump(); }
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) tryDash();
@@ -131,7 +124,7 @@ window.addEventListener('blur', () => {
 });
 
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || factoryLocked() || document.pointerLockElement !== container) return;
+  if (state !== 'playing' || finisher || factoryLocked() || document.pointerLockElement !== container) return;
   yaw -= e.movementX * CFG.mouseSens;
   pitch -= e.movementY * CFG.mouseSens;
   const lim = Math.PI / 2 - 0.05;
@@ -181,8 +174,6 @@ pauseScreen.addEventListener('click', () => {
   if (state === 'paused') requestLock();
 });
 
-/* --------------------------- главный цикл --------------------------- */
-
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -197,6 +188,7 @@ function frame(now) {
 
   if (state === 'playing') {
     adaptResolution(dt);
+    rechargeEnergy(clockStep);
     elapsed += factory ? clockStep : dt;
     if (factoryLocked()) {
       updateEscape(clockStep);
@@ -212,6 +204,7 @@ function frame(now) {
     updateParticles(dt);
     updateTracers(dt);
   }
+  updatePhone(dt);
   renderer.render(scene, camera);
   PerformanceHud.update(now, state === 'playing', renderer.info.render.calls);
 }
@@ -222,7 +215,12 @@ function updateCombat(dt, clockStep) {
     if (comboT <= 0) combo = 0;
   }
   updatePlayer(dt);
-  updateWeapon(dt);
+  updateFinishRecovery(dt);
+  updateAudience(clockStep);
+  if (finisher?.grab) updateGrab(dt);
+  else if (finisher) updateFinisher(dt);
+  else updateWeapon(dt);
+  if (state !== 'playing') return;
   updateEnemies(dt);
   dashHitEnemies();
   updateEnemyRemains(dt);
@@ -238,12 +236,11 @@ function updateCombat(dt, clockStep) {
   updateTracers(dt);
 }
 
-/* --------------------------- запуск --------------------------- */
-
 initThree();
 initEnemyBatches();
 initLocations();
 buildGun();
+buildPhone();
 initParticles();
 window.addEventListener('resize', onResize);
 requestAnimationFrame(frame);
