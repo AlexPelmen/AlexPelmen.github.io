@@ -1,7 +1,6 @@
 'use strict';
 
 const PISTOL_SLOT = 3;
-const CRAFTED_MAGAZINES = 8;
 const latheDialog = document.getElementById('lathe-dialog');
 let craftedWeapon = null;
 
@@ -10,14 +9,14 @@ function resetAmmo() {
   for (const [index, weapon] of WEAPONS.entries()) {
     const available = weaponAvailable(index);
     mags[index] = available ? weapon.mag : 0;
-    reserves[index] = available ? weapon.ammo - weapon.mag : 0;
+    reserves[index] = available ? startingReserves[index] : 0;
   }
   weaponIdx = mode === 'escape' ? PISTOL_SLOT : 0;
   mag = mags[weaponIdx];
 }
 
 function weaponAvailable(index) {
-  return mode === 'arena' || index === PISTOL_SLOT || index === craftedWeapon;
+  return mode === 'arena' || (index === PISTOL_SLOT && progress.pistol) || index === craftedWeapon;
 }
 
 function latheInReach() {
@@ -49,10 +48,10 @@ function returnFromLathe() {
 }
 
 function receiveLatheWeapon(index) {
-  const { mag: capacity } = WEAPONS[index];
+  const weapon = WEAPONS[index];
   craftedWeapon = index;
-  mags[index] = capacity;
-  reserves[index] = capacity * (CRAFTED_MAGAZINES - 1);
+  mags[index] = weapon.mag;
+  reserves[index] = reserveCapacity(weapon);
   switchWeapon(index);
   returnFromLathe();
 }

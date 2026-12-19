@@ -13,7 +13,7 @@ function resetRifleBoost(retry) {
 }
 
 window.addEventListener('keydown', e => {
-  if (state !== 'playing' || factoryLocked()) {
+  if (state !== 'playing' || rewardDialog.open || factoryLocked()) {
     boostCodeIndex = 0;
     return;
   }
@@ -30,7 +30,7 @@ window.addEventListener('keydown', e => {
 });
 
 function startReload(manual = false) {
-  if (state !== 'playing' || reloading || !reserves[weaponIdx] || mag >= WEAPONS[weaponIdx].mag) return;
+  if (state !== 'playing' || reloading || !weaponAvailable(weaponIdx) || !reserves[weaponIdx] || mag >= WEAPONS[weaponIdx].mag) return;
   if (!manual && tutorialNeedsReload()) return;
   reloading = true;
   reloadT = WEAPONS[weaponIdx].reload;
@@ -51,7 +51,8 @@ function completeReload() {
 function shoot() {
   const w = WEAPONS[weaponIdx];
   const baseDamage = w.dmg + (w.snd === 'rifle' && rifleBoostActive ? RIFLE_DAMAGE_BONUS : 0);
-  mag--;
+  const shot = prepareShot(w, baseDamage);
+  if (state !== 'playing') return;
   fireT = 0;
   recoil = w.recoil;
   // Отброс по направлению до поворота камеры. Столкновения обрабатывает updatePlayer.
@@ -74,7 +75,7 @@ function shoot() {
   muzzleMarker.getWorldPosition(tmpV2);
 
   const targets = enemyMeshes.concat(obstacleMeshes);
-  for (let p = 0; p < w.pellets; p++) {
+  for (let p = 0; p < shot.pellets; p++) {
     tmpV1.copy(camDir);
     tmpV1.x += (Math.random() - 0.5) * w.spread * 2;
     tmpV1.y += (Math.random() - 0.5) * w.spread * 2;
@@ -98,7 +99,8 @@ function shoot() {
         pierced.add(enemy);
         const hitsToKill = w.hitsToKill?.[enemy.type];
         const damage = hitsToKill ? Math.ceil(enemy.maxHp / hitsToKill) : baseDamage;
-        damageEnemy(enemy, damage, h.point);
+        damageEnemy(enemy, hitDamage(shot, enemy, damage), h.point);
+        applyHitControl(enemy);
         point = h.point;
         if (w.pierce) {
           if (pierced.size >= w.pierce) break;
@@ -160,6 +162,7 @@ function killEnemy(enemy) {
   }
 
   if (enemy.isBoss) {
+    markBossLoot(enemy);
     burst(enemy.mesh.position, 0xffffff, 40, 16);
     burst(enemy.mesh.position, enemy.color, 50, 12);
     shake = Math.min(shake + 0.5, 1.3);
@@ -187,6 +190,8 @@ function killEnemy(enemy) {
 function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   if (state !== 'playing') return;
   if (dashIFrameT > 0 || audienceActive()) return;
+  if (chance('ignore_damage_chance')) return;
+  amount /= Math.max(.000001, stat('defense'));
   hp -= amount;
   if (factory) factory.floor.turn = 0;
   timeSinceDamage = 0;
@@ -215,17 +220,21 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   }
 }
 
-// рывок сбивает врагов с ног без урона
+// Урон тарана задаётся долей максимального здоровья.
 function dashHitEnemies() {
   if (dashT <= 0) return;
-  for (const e of enemies) {
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
     if (e.rest || e.downT > 0 || !tutorialAllowsDashHit(e)) continue;
     const dx = e.mesh.position.x - player.x;
     const dz = e.mesh.position.z - player.z;
     const r = e.radius + CFG.playerRadius + 1.0; // широкий радиус — рывок сбивает группу врагов
     if (dx * dx + dz * dz > r * r) continue;
     if (Math.abs(e.mesh.position.y - player.y) > 2) continue;
-    startCollapse(e); // падение без изменения HP
+    const fraction = stat('dash_damage', 0);
+    if (fraction) damageEnemy(e, e.maxHp * fraction, e.mesh.position);
+    if (e.hp <= 0) continue;
+    if (!e.downT) startCollapse(e);
     e.knockX += dashDX * CFG.dashKnock;
     e.knockZ += dashDZ * CFG.dashKnock;
     burst(e.mesh.position, e.color, 8, 6);

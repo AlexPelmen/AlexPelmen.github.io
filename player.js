@@ -57,10 +57,10 @@ function tryAirJump() {
 
 // Рывок расходует общий с добиваниями запас энергии.
 function tryDash() {
-  if (state !== 'playing' || finisher || throwBack || dashT > 0 || !spendEnergy()) return;
+  if (state !== 'playing' || finisher || throwBack || dashT > 0 || !spendEnergy(stat('dash_cost'))) return;
   let mz = 0, mx = 0;
-  if (keys['KeyW']) mz += 1;
-  if (keys['KeyS']) mz -= 1;
+  if (keys['KeyW'] || (enabled('force_forward') && !rewardDialog.open)) mz += 1;
+  if (keys['KeyS'] && !enabled('force_forward')) mz -= 1;
   if (keys['KeyD']) mx += 1;
   if (keys['KeyA']) mx -= 1;
   let dx, dz;
@@ -88,12 +88,12 @@ function updatePlayer(dt) {
   const dashing = dashT > 0;
   // движение относительно взгляда
   let mx = 0, mz = 0;
-  if (keys['KeyW']) mz += 1;
-  if (keys['KeyS']) mz -= 1;
+  if (keys['KeyW'] || (enabled('force_forward') && !rewardDialog.open)) mz += 1;
+  if (keys['KeyS'] && !enabled('force_forward')) mz -= 1;
   if (keys['KeyD']) mx += 1;
   if (keys['KeyA']) mx -= 1;
   const moving = !finisher && !throwBack && (mx !== 0 || mz !== 0);
-  const speed = CFG.playerSpeed * CFG.sprintMult * (factory?.floor.slow > 0 ? .45 : 1); // персонаж всегда бежит
+  const speed = stat('speed', CFG.playerSpeed) * CFG.sprintMult * (factory?.floor.slow > 0 ? .45 : 1); // персонаж всегда бежит
 
   if (throwBack) {
     advanceThrow(dt);
@@ -128,7 +128,7 @@ function updatePlayer(dt) {
   if (!finisher && !throwBack && keys['Space'] && player.onGround) {
     player.vy = CFG.jumpSpeed;
     player.onGround = false;
-    player.airJumps = 1; // разрешён один прыжок в воздухе
+    player.airJumps = Math.max(0, Math.round(stat('jumps', 2)) - 1);
   }
   const prevY = player.y;
   player.vy -= CFG.gravity * dt;
@@ -171,8 +171,8 @@ function updatePlayer(dt) {
 
   // регенерация
   timeSinceDamage += dt;
-  if (timeSinceDamage > CFG.regenDelay && hp < CFG.maxHp) {
-    hp = Math.min(CFG.maxHp, hp + CFG.regenRate * dt);
+  if (timeSinceDamage > CFG.regenDelay && hp < maxHealth()) {
+    hp = Math.min(maxHealth(), hp + stat('health_regen', CFG.regenRate) * dt);
   }
 
   // тряска камеры (остаётся только отдача оружия)
@@ -207,6 +207,7 @@ function updatePlayer(dt) {
 }
 
 function updateWeapon(dt) {
+  if (!weaponAvailable(weaponIdx)) return;
   const w = WEAPONS[weaponIdx];
   fireT += dt;
 

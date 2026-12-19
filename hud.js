@@ -52,15 +52,16 @@ function updateHud(dt) {
   const hpInt = Math.max(0, Math.ceil(hp));
   if (hpInt !== hudCache.hp) {
     healthValueEl.textContent = hpInt;
-    healthBarEl.style.width = hpInt + '%';
+    healthBarEl.style.width = Math.min(100, hp * 100 / maxHealth()) + '%';
     hudCache.hp = hpInt;
   }
-  const low = hp <= CFG.lowHpThreshold;
+  const low = hp <= CFG.lowHpThreshold * maxHealth() / CFG.maxHp;
   if (low !== hudCache.low) {
     hudCache.low = low;
     healthBarEl.classList.toggle('low', low);
     lowhpVigEl.classList.toggle('hidden', !low);
   }
+  document.getElementById('ammo-box').hidden = !weaponAvailable(weaponIdx);
   if (mag !== hudCache.ammo) { ammoEl.textContent = mag; hudCache.ammo = mag; }
   if (reserves[weaponIdx] !== hudCache.reserve) {
     reserveEl.textContent = reserves[weaponIdx] === Infinity ? '∞' : reserves[weaponIdx];
@@ -69,9 +70,10 @@ function updateHud(dt) {
   const target = latheInReach() ? null : finishTarget();
   finishHint.hidden = !target;
   if (target) {
-    const cost = target.grab ? CFG.grabCost : 1;
+    const cost = actionCost(target.grab);
+    const delta = cost ? ' (' + (cost < 0 ? '+' : '−') + Math.abs(cost) + ')' : '';
     const text = runResources.energy < cost ? (target.grab ? 'Нужно ' + cost + ' заряда' : 'Нет энергии')
-      : target.grab ? '[E] Схватить робота (−' + cost + ')' : '[E] Добить робота';
+      : (target.grab ? '[E] Схватить робота' : '[E] Добить робота') + delta;
     if (finishHint.textContent !== text) finishHint.textContent = text;
   }
   missionUI.use.hidden = !!target || !!finisher;

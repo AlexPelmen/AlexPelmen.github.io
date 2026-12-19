@@ -50,6 +50,7 @@ function spawnEnemy(force, arenaWave, position) {
     flashT: 0,
     spawnT: 0,
   };
+  if (factory) applyRobotStats(enemy);
   mesh.position.set(x, 0, z);
   mesh.rotation.order = 'YXZ'; // наклон при падении — вокруг локальной оси X
   mesh.rotation.y = enemy.faceYaw;
@@ -152,17 +153,18 @@ function updateEnemies(dt) {
       continue;
     }
 
-    const corpse = e.type === 'tank' ? nearestRevivalTarget(e) : null;
+    if (robotControlled(e, dt)) continue;
+    const corpse = e.type === 'tank' && !enabled('enemy_no_healing') ? nearestRevivalTarget(e) : null;
     const target = corpse ? corpse.position : player;
     let dx = target.x - e.mesh.position.x;
     let dz = target.z - e.mesh.position.z;
     const d = Math.hypot(dx, dz);
     if (d > 0.001) { dx /= d; dz /= d; }
     const reviving = corpse && updateTankRevival(e, corpse, d, dt);
-    const shooting = e.type === 'chaser' && updateChaserAttack(e, dt);
+    const shooting = e.type === 'chaser' && !enabled('enemy_no_shooting') && !behindPlayer(e) && updateChaserAttack(e, dt);
     let spd = reviving || shooting ? 0 : e.speed;
     if (corpse && !reviving) spd *= 1.35;
-    if (e.isBoss) {
+    if (e.isBoss && !behindPlayer(e)) {
       e.chargeCd -= dt;
       if (e.chargeCd <= 0 && d < 14) {
         e.chargeT = 0.55; e.chargeCd = 2.8;
@@ -203,7 +205,7 @@ function updateEnemies(dt) {
     if (shooting) animateChaserShot(e);
 
     // контактный урон
-    if (reviving || e.type === 'chaser') continue;
+    if (reviving || e.type === 'chaser' || behindPlayer(e)) continue;
     e.hitCd -= dt;
     const cdx = e.mesh.position.x - px;
     const cdz = e.mesh.position.z - pz;

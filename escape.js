@@ -33,7 +33,7 @@ function clearCombat() {
 function recordFloor() {
   mags[weaponIdx] = mag;
   factory.checkpoint = { mags: mags.slice(), reserves: reserves.slice(), craftedWeapon, weaponIdx, score, kills, elapsed,
-    resources: { ...runResources } };
+    resources: { ...runResources }, rewards: snapshotRewards() };
 }
 
 function beginEscape(retry) {
@@ -125,12 +125,23 @@ function tickTransit(f, dt) {
   if (f.phase === 'closing') {
     f.exit.setOpen(1 - f.time * 2);
     if (f.time < .55) return;
+    if (progressionEnabled && !f.offered) {
+      f.offered = true;
+      offerTrait();
+      return;
+    }
     factory.index++;
-    recordFloor();
     const next = loadWorkshop(true);
     next.phase = 'ride';
+    next.time = 0;
     Snd.tone('triangle', 75, 38, 2, .28);
     return;
+  }
+  if (rewardDialog.open) { f.time = Math.min(f.time, 1.65); return; }
+  if (!f.saved) {
+    if (enabled('reset_ammo_on_room')) reserves.fill(0);
+    recordFloor();
+    f.saved = true;
   }
   camera.position.y += Math.sin(f.time * 31) * .013;
   if (f.time > 1.65 && f.entry.open === 0) Snd.liftArrival();
@@ -140,6 +151,7 @@ function tickTransit(f, dt) {
 
 function updateEscape(dt) {
   const f = factory.floor;
+  updateRewardStation(f, dt);
   if (f.phase === 'office' || f.phase === 'opening' || f.phase === 'ride' || f.phase === 'arrival') {
     prepareFactoryEnemies(f);
   }
@@ -152,13 +164,13 @@ function updateEscape(dt) {
     f.entry.setOpen(0);
     if (f.number === 10) startTutorial(f);
     if (!Music.started) Music.start();
-  } else if (f.phase === 'search' && f.number === 1 && nearPortal(f.exit)) {
+  } else if (f.phase === 'search' && f.number === 1 && !rewardDialog.open && nearPortal(f.exit)) {
     startDefence(f);
   } else if (f.phase === 'defence' && f.number > 1) tickDefence(f, dt);
   else if (f.phase === 'ready') {
     if (f.number > 1) {
       f.exit.setOpen(f.exit.open + dt * 2);
-      if (f.exit.open === 1 && player.z < f.exit.z - .8) enterLift(f);
+      if (!rewardDialog.open && f.exit.open === 1 && player.z < f.exit.z - .8) enterLift(f);
     } else {
       f.turn = keys.KeyE && nearPortal(f.exit) && timeSinceDamage > 0 ? f.turn + dt : 0;
       f.exit.wheel.rotation.z = -f.turn * Math.PI * .6;
@@ -175,9 +187,9 @@ function updateEscape(dt) {
   }
   if (f.phase === 'defence' || f.phase === 'ready') {
     // Одноволновые комнаты можно закончить досрочно. У финала нет таймера лифта.
-    const { count, rest } = factoryWavePlan(f);
+    const { count } = factoryWavePlan(f);
     updateWave(dt);
-    if (f.phase === 'defence' && !rest && (count === 1 || f.number === 1) && wave === count && !waveActive) {
+    if (f.phase === 'defence' && (count === 1 || f.number === 1) && wave === count && !waveActive) {
       finishDefence(f);
     }
   }

@@ -99,7 +99,7 @@ function buildGun() {
 }
 
 function applyGunVisual() {
-  for (let i = 0; i < guns.length; i++) guns[i].visible = i === weaponIdx && state !== 'menu';
+  for (let i = 0; i < guns.length; i++) guns[i].visible = i === weaponIdx && weaponAvailable(i) && state !== 'menu';
   muzzleMarker = guns[weaponIdx].userData.muzzle;
   muzzleLight = guns[weaponIdx].userData.light;
   muzzleFlashT = 0;
@@ -134,6 +134,7 @@ function updateWeaponSlots() {
 }
 
 function cycleWeapon(step) {
+  if (!weaponAvailable(weaponIdx)) return;
   let index = weaponIdx;
   do {
     index = (index + step + WEAPONS.length) % WEAPONS.length;

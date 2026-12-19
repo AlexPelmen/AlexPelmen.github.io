@@ -89,8 +89,8 @@ function paintPhone() {
   text('Энергия:',288,676,68,'#f2fcff');
   const accent = energy ? cyan : '#ff254b';
   g.shadowColor = accent;
-  for (let i=0; i<CFG.maxEnergy; i++) {
-    const x = 68 + i*120;
+  for (let i=0; i<maxEnergy(); i++) {
+    const x = 48 + (i + .5) * 480 / maxEnergy() - 40;
     g.shadowBlur = 16;
     panel(x,731,80,183,12,dark,accent);
     g.shadowBlur = 22;

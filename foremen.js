@@ -5,6 +5,7 @@ function equipForeman(f) {
   const director = f.number === 1;
   const shop = f.plan.shop;
   boss.skill = director ? 'director' : shop.skill;
+  if (!director) applyRobotStats(boss);
   boss.specialT = 1.25;
   boss.cycle = 0;
   boss.tint = director ? 0xffc347 : shop.color;
@@ -174,7 +175,7 @@ function updateForeman(dt) {
     f.crown.position.y += e.mesh.scale.x * 2.85;
     f.crown.rotation.y = e.faceYaw;
     f.crown.visible = !e.downT;
-    if (!audienceActive() && !e.downT && (e.specialT -= dt) <= 0) {
+    if (!audienceActive() && !e.controlled && !behindPlayer(e) && !e.downT && (e.specialT -= dt) <= 0) {
       castSpecial(f, e);
       e.specialT = e.skill === 'director' ? 2.5 : 3.75;
     }

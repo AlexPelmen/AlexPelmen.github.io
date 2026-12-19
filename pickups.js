@@ -12,18 +12,17 @@ function grantFinisherReward(enemy) {
   let message;
   if (item.health) {
     const before = Math.ceil(hp);
-    hp = Math.min(CFG.maxHp, hp + item.health);
+    hp = Math.min(maxHealth(), hp + stat('finisher_reward', item.health));
     const restored = Math.ceil(hp) - before;
     message = restored ? `+ ${restored} HP` : 'Аптечка';
-  } else {
-    const fallback = mode === 'escape' ? craftedWeapon : 0;
-    const index = weaponIdx === PISTOL_SLOT ? fallback : weaponIdx;
-    if (index === null) return;
-    const amount = WEAPONS[index].mag * item.magazines;
-    reserves[index] += amount;
-    message = `+ ${amount} патронов`;
-    if (index === weaponIdx && !mag) startReload();
-  }
+  } else if (weaponAvailable(weaponIdx)) {
+    const weapon = WEAPONS[weaponIdx];
+    const before = reserves[weaponIdx];
+    const added = Math.min(Math.round(stat('finisher_reward', weapon.mag * item.magazines)), reserveCapacity(weapon) - before);
+    reserves[weaponIdx] += added;
+    message = added ? `+ ${added} патронов` : 'Запас полон';
+    if (!mag) startReload();
+  } else return;
   Snd.tone('sine', 580, 1120, .13, .09);
   spawnPopup(message, window.innerWidth * .52, window.innerHeight * .64, item.color);
 }

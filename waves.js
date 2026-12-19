@@ -40,7 +40,8 @@ function startWave(n) {
     spawnRestRobots(factory.floor);
     return;
   }
-  toSpawn = waveSpawnCount(plan?.arenaWave ?? n);
+  toSpawn = Math.max(1, Math.round(stat('enemy_count', waveSpawnCount(plan?.arenaWave ?? n))));
+  if (factory) factory.floor.waveSize = toSpawn;
   spawnT = 0.5;
   if (plan && plan.count > 1 && n === plan.count) {
     spawnBoss(1 + factory.index * .2);
@@ -65,7 +66,7 @@ function updateWave(dt) {
         const arenaWave = plan?.arenaWave;
         let type = plan?.type;
         if (arenaWave !== undefined) {
-          const index = waveSpawnCount(arenaWave) - toSpawn;
+          const index = factory.floor.waveSize - toSpawn;
           type = MIXED_ENEMIES[index] ?? pickType(arenaWave);
         }
         if (spawnEnemy(type, arenaWave) === 'runner') {

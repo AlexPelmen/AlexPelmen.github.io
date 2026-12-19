@@ -27,7 +27,7 @@ const SHOPS = [
 function factoryRoute() {
   const latheShop = SHOPS.find(shop => shop.skill === 'rush');
   const restShop = SHOPS[SHOPS.length - 1];
-  const pool = SHOPS.filter(shop => shop !== latheShop && shop !== restShop);
+  const pool = SHOPS.filter(shop => shop !== latheShop && shop !== restShop && shop.key);
   const route = [];
   const rest = 3 + Math.floor(Math.random() * 4);
   for (let i = 0; i < 10; i++) {

@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path transform="translate(1 1)" d="M10 2H14L15 5 19 4 21 7 19 10 22 12 21 15 18 16 18 20 14 21 12 19 9 22 6 20 6 17 2 15 2 11 5 9 4 6 8 4ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0" stroke="#00edff" stroke-width="1.65"/><circle cx="22" cy="22" r="7" fill="#06151d"/><path transform="translate(15.7 15.7) scale(.525)" d="M4 18Q6 10 12 8C9 1 21 1 18 9L23 18ZM4 18C-3 17 9 8 2 3M17 13h.1" stroke="#85fbff" stroke-width="2.4"/>
+</svg>

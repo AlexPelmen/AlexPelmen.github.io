@@ -12,7 +12,7 @@ function aimedRobot() {
   // Ограничиваем дорогую проверку отдельных деталей ближайшими моделями.
   for (const e of enemies) {
     const p = e.mesh.position;
-    if (Math.hypot(p.x - player.x, p.z - player.z) <= CFG.grabReach + e.radius) {
+    if (Math.hypot(p.x - player.x, p.z - player.z) <= (CFG.grabReach * stat('interaction_range')) + e.radius) {
       e.mesh.updateWorldMatrix(true, true);
       grabTargets.push(e.mesh);
     }
@@ -20,12 +20,12 @@ function aimedRobot() {
   if (!grabTargets.length) return null;
   camera.getWorldDirection(grabDirection);
   grabRay.set(camera.position, grabDirection);
-  grabRay.far = CFG.grabReach;
+  grabRay.far = (CFG.grabReach * stat('interaction_range'));
   const hit = grabRay.intersectObjects(grabTargets, true)[0];
   const e = hit?.object.userData.enemy;
   if (!e || e.isBoss || e.downT || e.rest || !e.onGround || e.hp <= 0 || e.spawnT < .4) return null;
   const root = e.mesh.position;
-  if (Math.hypot(root.x - player.x, root.z - player.z) > CFG.grabReach) return null;
+  if (Math.hypot(root.x - player.x, root.z - player.z) > (CFG.grabReach * stat('interaction_range'))) return null;
   if (grabRay.intersectObjects(obstacleMeshes, false)[0]?.distance <= hit.distance) return null;
   return { enemy: e, grab: true };
 }
@@ -57,7 +57,7 @@ function beginGrab(enemy) {
 function endGrab() {
   grabPrompt.hidden = true;
   document.getElementById('crosshair').hidden = false;
-  guns[weaponIdx].visible = true;
+  guns[weaponIdx].visible = weaponAvailable(weaponIdx);
   reloadWrapEl.classList.toggle('hidden', !reloading);
   gripHand.visible = false;
 }

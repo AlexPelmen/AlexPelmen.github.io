@@ -211,6 +211,21 @@ function makeSoundBank(ctx) {
     });
   }
 
+  function finisherImpact() {
+    let mid = 0, bassPhase = 0, knockPhase = 0;
+    return render(.34, t => {
+      const n = noise();
+      mid += .24 * (n - mid);
+      bassPhase += tau / hz * (53 + 94 * exp(-t / .025));
+      knockPhase += tau / hz * (265 + 85 * exp(-t / .014));
+      const bass = 1.6 * sin(bassPhase) * exp(-t / .085);
+      const knock = (sin(knockPhase) + .65 * sin(knockPhase * 1.65) +
+        .3 * sin(knockPhase * 2.88)) * exp(-t / .06);
+      const attack = (.85 * n + 1.8 * mid) * exp(-t / .012);
+      return tanh(1.2 * (bass + knock + attack));
+    });
+  }
+
   return {
     rifle: shot(.31, 74, .049, 1.75, .066, [[.031, .44], [.072, .21]]),
     shotgun: shot(.61, 49, .104, 1.35, .218, [[.012, .94], [.047, .53], [.128, .36]]),
@@ -222,5 +237,6 @@ function makeSoundBank(ctx) {
     shopStep: footstep(.25, 78, 1.4, .75),
     liftStep: footstep(.2, 119, .55, .54),
     clap: clap(), cheer: cheer(),
+    finisher: finisherImpact(),
   };
 }

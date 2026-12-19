@@ -33,11 +33,11 @@ function resetAudience() {
 
 function updateAudience(seconds) {
   if (applauseTime <= 0) return;
-  const previous = APPLAUSE_DURATION - applauseTime;
+  const previous = applauseDuration() - applauseTime;
   applauseTime = Math.max(0, applauseTime - seconds);
   if (!applauseTime) return resetAudience();
   if (!enemies.some(e => e.clapping)) return stopCheering();
-  const elapsed = APPLAUSE_DURATION - applauseTime;
+  const elapsed = applauseDuration() - applauseTime;
   if (!cheering) cheering = Snd.sample('cheer', .12, 1, 0, elapsed);
   // Несколько чуть разнесённых по времени хлопков на каждое смыкание рук.
   if (Math.round(previous * CLAPS_PER_SECOND) !== Math.round(elapsed * CLAPS_PER_SECOND)) {
@@ -48,8 +48,8 @@ function updateAudience(seconds) {
   }
 }
 
-function clapHands(e) {
-  const close = Math.sin((APPLAUSE_DURATION - applauseTime) * Math.PI * CLAPS_PER_SECOND) ** 2;
+function clapHands(e, remaining = applauseTime) {
+  const close = Math.sin((applauseDuration() - remaining) * Math.PI * CLAPS_PER_SECOND) ** 2;
   const reach = e.def.armLen + e.def.armThick;
   e.clapping = true;
   for (const { shoulder, elbow } of e.rig.arms) {

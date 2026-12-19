@@ -12,7 +12,8 @@ const player = { x: 0, y: 0, z: 10, vy: 0, onGround: true, airJumps: 0, kx: 0, k
 let hp = CFG.maxHp;
 let weaponIdx = 0, switchT = 0, firedThisPress = false;
 const mags = WEAPONS.map(w => w.mag);
-const reserves = WEAPONS.map(w => w.ammo - w.mag);
+const startingReserves = WEAPONS.map(w => Math.min(w.startingReserve ?? Infinity, reserveCapacity(w)));
+const reserves = startingReserves.slice();
 let mag = mags[0];
 let reloading = false, reloadT = 0;
 let firing = false, fireT = 0, recoil = 0;
@@ -67,6 +68,7 @@ const popupsEl = document.getElementById('score-popups');
 const hitmarkerEl = document.getElementById('hitmarker');
 const startScreen = document.getElementById('start-screen');
 const startBtn = document.getElementById('start-btn');
+const progressionCheckbox = document.getElementById('progression-enabled');
 const pauseScreen = document.getElementById('pause-screen');
 const pauseHint = document.getElementById('pause-hint');
 const gameoverScreen = document.getElementById('gameover-screen');

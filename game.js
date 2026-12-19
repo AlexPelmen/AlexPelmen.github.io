@@ -7,7 +7,7 @@ function startGame() {
   clearCombat();
   resetRifleBoost(retry);
   score = 0; kills = 0; wave = 0; elapsed = 0;
-  hp = CFG.maxHp;
+  restoreRewards(retry ? factory.checkpoint.rewards : null);
   resetAmmo();
   combo = 0; comboT = 0; timeSinceDamage = 99;
   reloading = false; reloadT = 0; fireT = 0; firing = false; recoil = 0;
@@ -18,7 +18,6 @@ function startGame() {
   resetResources();
   shake = 0; dmgFlash = 0; hitmarkerT = 0; lastVigOp = -1;
   waveActive = false; waveBreakT = 0; toSpawn = 0; spawnT = 0;
-
   startScreen.classList.add('hidden');
   pauseScreen.classList.add('hidden');
   gameoverScreen.classList.add('hidden');
@@ -28,7 +27,6 @@ function startGame() {
   hitmarkerEl.classList.add('hidden');
   bossHudEl.classList.add('hidden');
   updateWeaponSlots();
-
   hudCache.score = -1; hudCache.wave = -1; hudCache.enemies = -1;
   hudCache.combo = -1; hudCache.hp = -1; hudCache.ammo = -1; hudCache.low = null;
 
@@ -69,6 +67,7 @@ function resumeGame() {
 }
 
 function gameOver(won = false) {
+  closeReward(false);
   showResult(won);
   state = 'gameover';
   RobotAudio.stop();
@@ -93,7 +92,7 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (state === 'crafting' || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
+  if (e.target === progressionCheckbox || rewardDialog.open || state === 'crafting' || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) interact();
   if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
@@ -121,11 +120,11 @@ window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   firing = false;
-  if (state === 'playing') pauseGame();
+  if (state === 'playing' && !rewardDialog.open) pauseGame();
 });
 
 document.addEventListener('mousemove', (e) => {
-  if (state !== 'playing' || finisher || factoryLocked() || tutorialFocusBlocksInput() || document.pointerLockElement !== container) return;
+  if (rewardDialog.open || state !== 'playing' || finisher || factoryLocked() || tutorialFocusBlocksInput() || document.pointerLockElement !== container) return;
   yaw -= e.movementX * CFG.mouseSens;
   pitch -= e.movementY * CFG.mouseSens;
   const lim = Math.PI / 2 - 0.05;
@@ -133,13 +132,13 @@ document.addEventListener('mousemove', (e) => {
 });
 
 document.addEventListener('mousedown', (e) => {
-  if (e.button === 0 && state === 'playing' && !tutorialFocusBlocksInput()) { firing = true; firedThisPress = false; }
+  if (!rewardDialog.open && e.button === 0 && state === 'playing' && !tutorialFocusBlocksInput()) { firing = true; firedThisPress = false; }
 });
 document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('wheel', (e) => {
-  if (state !== 'playing' || factoryLocked() || tutorialFocusBlocksInput()) return;
+  if (rewardDialog.open || state !== 'playing' || factoryLocked() || tutorialFocusBlocksInput()) return;
   cycleWeapon(e.deltaY > 0 ? 1 : -1);
 }, { passive: true });
 
@@ -148,7 +147,7 @@ document.addEventListener('pointerlockchange', () => {
   if (locked) {
     if (state === 'menu' || state === 'gameover') startGame();
     else if (state === 'paused') resumeGame();
-  } else if (state === 'playing') {
+  } else if (state === 'playing' && !rewardDialog.open) {
     pauseGame();
   }
 });
@@ -159,8 +158,8 @@ document.addEventListener('pointerlockerror', () => {
   }
 });
 
-function launch(selected) {
-  mode = selected;
+function launch(selected, withProgression = progressionEnabled) {
+  mode = selected; progressionEnabled = selected === 'escape' && withProgression;
   Snd.init();
   requestLock();
   setTimeout(() => {
@@ -168,7 +167,7 @@ function launch(selected) {
   }, 400);
 }
 
-startBtn.addEventListener('click', () => launch('escape'));
+startBtn.addEventListener('click', () => launch('escape', progressionCheckbox.checked));
 document.getElementById('arena-btn').addEventListener('click', () => launch('arena'));
 restartBtn.addEventListener('click', () => launch(mode));
 document.getElementById('menu-btn').addEventListener('click', returnToMenu);
@@ -240,6 +239,7 @@ function updateCombat(dt, clockStep) {
   updateTracers(dt);
 }
 
+loadRewardSettings();
 initThree();
 initEnemyBatches();
 initLocations();

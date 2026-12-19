@@ -17,7 +17,7 @@ function withinReach(point, radius) {
 
 function nearestFallenRobot() {
   if (state !== 'playing' || factoryLocked() || finisher || dashT > 0) return null;
-  let nearest = null, distance = FINISH_REACH;
+  let nearest = null, distance = FINISH_REACH * stat('interaction_range');
   for (const e of enemies) {
     if (e.hp <= 0 || e.downT < FALL_DUR || e.downT >= e.downDur - RISE_DUR) continue;
     // У лежащего робота центр корпуса смещён относительно точки у ног.
@@ -35,7 +35,8 @@ function nearestFallenRobot() {
 
 function finishTarget() {
   if (state !== 'playing' || factoryLocked() || dashT > 0 || throwBack || finisher) return null;
-  const target = aimedRobot() || nearestFallenRobot();
+  const target = (!enabled('disable_fight') && aimedRobot()) ||
+    (!enabled('disable_finisher') && nearestFallenRobot()) || null;
   return tutorialAllowsFinisher(target) ? target : null;
 }
 
@@ -46,11 +47,11 @@ function interact() {
     if (finisher.grab) tapGrab();
     return;
   }
-  if (tryOpenLathe()) return;
+  if (tryOpenLathe() || useRewardTarget()) return;
   if (factory?.floor?.tutorial && nearPortal(factory.floor.exit)) return usePortal();
   const target = finishTarget();
   if (!target) return usePortal();
-  if (!spendEnergy(target.grab ? CFG.grabCost : 1)) return usePortal();
+  if (!spendEnergy(actionCost(target.grab))) return usePortal();
   resetAudience();
   finishRecovery = null;
   player.kx = player.kz = 0;
@@ -82,7 +83,8 @@ function resetFinisher() {
 function finishImpact(action) {
   const { enemy, point } = action;
   burst(point, 0xffdf83, 25, 9);
-  Snd.tone('triangle', 155, 32, .18, .35);
+  if (action.grab) Snd.tone('triangle', 155, 32, .18, .35);
+  else Snd.sample('finisher', .85, 1);
   shake = Math.max(shake, .55);
   const practice = isTutorialRobot(enemy);
   enemy.hp = 0;
@@ -90,7 +92,7 @@ function finishImpact(action) {
   grantFinisherReward(enemy);
   resetFinisher();
   if (practice) advanceTutorialFinisher(action);
-  else applauseTime = APPLAUSE_DURATION;
+  else applauseTime = applauseDuration();
   finishRecovery = { turn: action.turn, tilt: action.tilt, time: 0 };
 }
 

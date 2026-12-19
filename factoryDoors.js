@@ -189,6 +189,7 @@ function loadWorkshop(inTransit = false) {
   if (number === 10) buildOffice(kit);
   floor.entry = makePortal(kit, floor, true);
   floor.exit = makePortal(kit, floor, false);
+  addRewardStation(floor);
   floor.nav = factoryNavigation();
   kit.finish();
   scene.add(kit.root);

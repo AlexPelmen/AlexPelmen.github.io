@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="performanceHud.css">
   <link rel="stylesheet" href="escape.css">
   <link rel="stylesheet" href="tutorial.css">
+  <link rel="stylesheet" href="rewards.css">
 </head>
 <body>
   <div id="game-container"></div>
@@ -85,7 +86,7 @@
           <div class="weapon-slot" id="ws-3"><b>4</b> ПИСТОЛЕТ</div>
         </div>
         <div class="hud-label">БОЕЗАПАС</div>
-        <div><span id="ammo-value">30</span><span class="ammo-infinity"> / <span id="ammo-reserve">240</span></span></div>
+        <div><span id="ammo-value">30</span><span class="ammo-infinity"> / <span id="ammo-reserve">150</span></span></div>
         <div id="reload-wrap" class="hidden">
           <div id="reload-label">ПЕРЕЗАРЯДКА</div>
           <div id="reload-bar-wrap"><div id="reload-bar"></div></div>
@@ -115,7 +116,12 @@
         <div><b>E</b> — добить (−1) / схватить (−3)</div>
         <div><b>Энергия</b> — +1 каждые 3 с</div>
       </div>
-      <button id="start-btn" class="btn">ПОБЕГ С ЗАВОДА</button>
+      <p id="settings-hint" hidden></p>
+      <label class="progression-option">
+        <input id="progression-enabled" type="checkbox" checked>
+        Включить систему прокачки
+      </label>
+      <button id="start-btn" class="btn" disabled>ПОБЕГ С ЗАВОДА</button>
       <button id="arena-btn" class="secondary">Бесконечная арена</button>
       <p class="hint">Клик захватит курсор.</p>
     </div>
@@ -131,6 +137,12 @@
     </div>
   </div>
 
+  <dialog id="reward" aria-labelledby="reward-title">
+    <h2 id="reward-title"></h2>
+    <p id="reward-info"></p>
+    <div id="reward-body" aria-live="polite"></div>
+    <div id="reward-actions"></div>
+  </dialog>
   <dialog id="lathe-dialog" class="panel" aria-labelledby="lathe-title">
     <h2 id="lathe-title" class="title small">ТОКАРНЫЙ СТАНОК</h2>
     <button class="btn" type="button" data-weapon="0">Выточить штурмовую винтовку</button>
@@ -207,6 +219,12 @@
   <script src="foremen.js"></script>
   <script src="mission.js"></script>
   <script src="escape.js"></script>
+  <script src="modifiers.js"></script>
+  <script src="rewardSettings.js"></script>
+  <script src="rewardDialog.js"></script>
+  <script src="stations.js"></script>
+  <script src="robotEffects.js"></script>
+  <script src="shotEffects.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

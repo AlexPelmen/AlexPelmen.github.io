@@ -13,13 +13,14 @@ function showResult(won) {
   document.getElementById('last-floor').textContent = factory?.floor.number || '';
   restartBtn.textContent = factory && !won ? 'ПОВТОРИТЬ ЭТАЖ' : 'ЕЩЁ РАЗ';
   document.getElementById('mission').hidden = true;
-  document.body.classList.remove('static', 'sunlight');
+  document.body.classList.remove('static', 'sunlight', 'blackout');
 }
 
 function returnToMenu() {
   clearCombat();
   restoreArena();
   state = 'menu';
+  restoreRewards();
   applyGunVisual();
   updateGroundShadows();
   gameoverScreen.classList.add('hidden');
@@ -62,6 +63,9 @@ function updateMission(f) {
     objective = final ? 'Открой дверь' : 'Войди в лифт';
     if (final && near) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
   }
+  const reward = rewardTarget(f);
+  if (reward) prompt = (reward.blocked ? '' : '[E] ') + reward.label;
+  else if (f.trial) objective = 'Испытание · ' + f.trial.remaining;
   if (atLathe) prompt = '[E] Выточить оружие';
   label(ui.use, prompt);
   ui.use.style.setProperty('--progress', f.turn * 10 + '%');
@@ -77,6 +81,7 @@ function updateMission(f) {
   ui.arrow.style.transform = 'rotate(' + angle + 'rad)';
   ui.arrow.hidden = atLathe || (near && !arrival);
   updateTutorialHint(f);
+  document.body.classList.toggle('blackout', enabled('power_outage') && elapsed % 10 >= 9 && !transit);
   document.body.classList.toggle('static', f.interference > 0);
   document.body.classList.toggle('sunlight', f.phase === 'unseal');
 }
