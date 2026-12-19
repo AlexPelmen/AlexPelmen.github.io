@@ -39,6 +39,7 @@ function updateMission(f) {
   const final = f.number === 1;
   const door = office || arrival ? f.entry : f.exit;
   const near = nearPortal(door);
+  const atExit = nearFinalExit(f);
   const atLathe = state === 'playing' && latheInReach();
   const goToLathe = f.tutorial?.step === 'lathe';
   const crowdTarget = f.tutorial?.step === 'crowd' ? f.tutorial.robots[1].mesh.position : null;
@@ -58,14 +59,14 @@ function updateMission(f) {
   if (f.phase === 'search' && near && !final) prompt = '[E] Вызвать лифт';
   if (goToLathe && !near) objective = 'К токарному станку';
   if (crowdTarget && !near) objective = 'К группе роботов';
-  if (f.phase === 'defence') objective = final ? 'Зачисти волны' : 'До прибытия';
+  if (f.phase === 'defence') objective = final ? 'Открой дверь' : 'До прибытия';
   if (ready) {
     objective = final ? 'Открой дверь' : 'Войди в лифт';
-    if (final && near) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
   }
-  const reward = rewardTarget(f);
+  if (atExit) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
+  const reward = atExit ? null : rewardTarget(f);
   if (reward) prompt = (reward.blocked ? '' : '[E] ') + reward.label;
-  else if (f.trial) objective = 'Испытание · ' + f.trial.remaining;
+  else if (f.trial && !atExit) objective = 'Испытание · ' + f.trial.remaining;
   if (atLathe) prompt = '[E] Выточить оружие';
   label(ui.use, prompt);
   ui.use.style.setProperty('--progress', f.turn * 10 + '%');

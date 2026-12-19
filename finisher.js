@@ -34,7 +34,7 @@ function nearestFallenRobot() {
 }
 
 function finishTarget() {
-  if (state !== 'playing' || factoryLocked() || dashT > 0 || throwBack || finisher) return null;
+  if (state !== 'playing' || factoryLocked() || dashT > 0 || throwBack || finisher || nearFinalExit()) return null;
   const target = (!enabled('disable_fight') && aimedRobot()) ||
     (!enabled('disable_finisher') && nearestFallenRobot()) || null;
   return tutorialAllowsFinisher(target) ? target : null;
@@ -47,6 +47,7 @@ function interact() {
     if (finisher.grab) tapGrab();
     return;
   }
+  if (nearFinalExit()) return;
   if (tryOpenLathe() || useRewardTarget()) return;
   if (factory?.floor?.tutorial && nearPortal(factory.floor.exit)) return usePortal();
   const target = finishTarget();
