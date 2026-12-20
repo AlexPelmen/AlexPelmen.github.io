@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="escape.css">
   <link rel="stylesheet" href="tutorial.css">
   <link rel="stylesheet" href="rewards.css">
+  <link rel="stylesheet" href="pauseAudio.css">
 </head>
 <body>
   <div id="game-container"></div>
@@ -123,7 +124,7 @@
       </label>
       <button id="start-btn" class="btn" disabled>ПОБЕГ С ЗАВОДА</button>
       <button id="arena-btn" class="secondary">Бесконечная арена</button>
-      <p class="hint">Клик захватит курсор.</p>
+      <p class="hint">Клик захватит курсор. · <a href="machine-stand.html" target="_blank" rel="noopener" style="color:var(--neon-cyan)">Стенд станков</a></p>
     </div>
   </div>
 
@@ -132,6 +133,18 @@
     <div class="panel">
       <h2 class="title small">ПАУЗА</h2>
       <p class="subtitle">Кликни по экрану, чтобы вернуться в бой</p>
+      <div id="pause-audio">
+        <div class="volume-control">
+          <label for="effects-volume">Игровые эффекты</label>
+          <output id="effects-volume-value" for="effects-volume">100%</output>
+          <input id="effects-volume" type="range" min="0" max="100" value="100">
+        </div>
+        <div class="volume-control">
+          <label for="music-volume">Музыка</label>
+          <output id="music-volume-value" for="music-volume">40%</output>
+          <input id="music-volume" type="range" min="0" max="100" value="40">
+        </div>
+      </div>
       <button id="resume-btn" class="btn">ПРОДОЛЖИТЬ</button>
       <p class="hint" id="pause-hint">Esc — снова пауза</p>
     </div>
@@ -166,16 +179,17 @@
       <button id="menu-btn" class="secondary">Главное меню</button>
     </div>
   </div>
-
   <script src="three-r128.min.js"></script>
   <script src="config.js"></script>
   <script src="state.js"></script>
   <script src="resources.js"></script>
+  <script src="reloadAudio.js"></script>
   <script src="soundBank.js"></script>
   <script src="sfx.js"></script>
   <script src="roomAudio.js"></script>
   <script src="robotAudio.js"></script>
   <script src="music.js"></script>
+  <script src="audioSettings.js"></script>
   <script src="arenaPaint.js"></script>
   <script src="scene.js"></script>
   <script src="gunModels.js"></script>
@@ -210,6 +224,7 @@
   <script src="factoryKit.js"></script>
   <script src="factoryRooms.js"></script>
   <script src="restRobots.js"></script>
+  <script src="machineScenery.js"></script>
   <script src="machinery.js"></script>
   <script src="lathe.js"></script>
   <script src="factoryDoors.js"></script>
@@ -222,8 +237,13 @@
   <script src="modifiers.js"></script>
   <script src="rewardSettings.js"></script>
   <script src="rewardDialog.js"></script>
+  <script src="machineModelParts.js"></script>
+  <script src="machineWorkshopModels.js"></script>
+  <script src="machineUtilityModels.js"></script>
+  <script src="machineLaboratoryModels.js"></script>
   <script src="stations.js"></script>
   <script src="robotEffects.js"></script>
+  <script src="deathScene.js"></script>
   <script src="shotEffects.js"></script>
   <script src="game.js"></script>
 </body>

@@ -143,7 +143,9 @@ function tickTransit(f, dt) {
   }
   if (rewardDialog.open) { f.time = Math.min(f.time, 1.65); return; }
   if (!f.saved) {
-    if (enabled('reset_ammo_on_room')) reserves.fill(0);
+    if (enabled('reset_ammo_on_room')) reserves.forEach((amount, index) => {
+      if (amount !== Infinity) reserves[index] = 0;
+    });
     recordFloor();
     f.saved = true;
   }

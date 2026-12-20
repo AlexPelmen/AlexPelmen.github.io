@@ -213,16 +213,13 @@ function updateWeapon(dt) {
 
   // перезарядка
   if (reloading) {
-    reloadT -= dt;
-    const pr = 1 - Math.max(0, reloadT) / w.reload;
-    reloadBarEl.style.width = (pr * 100).toFixed(1) + '%';
-    if (reloadT <= 0) completeReload();
+    updateReload(dt);
   } else if (firing && mag > 0 && fireT >= w.interval && (w.auto || !firedThisPress)) {
     shoot();
     firedThisPress = true;
   }
 
-  // отдача, покачивание при ходьбе, кивок при перезарядке
+  // отдача, покачивание при ходьбе, перезарядка
   recoil = Math.max(0, recoil - dt * 6);
   let gx = GUN_POS.x, gy = GUN_POS.y, gz = GUN_POS.z + Math.min(recoil * 0.07, 0.16);
 
@@ -231,15 +228,14 @@ function updateWeapon(dt) {
     gx += Math.sin(walkT) * 0.012;
     gy += Math.abs(Math.cos(walkT)) * 0.01 - 0.005;
   }
-  if (reloading) {
-    const pr = 1 - Math.max(0, reloadT) / w.reload;
-    gy -= Math.sin(pr * Math.PI) * 0.16;
-  }
   if (switchT > 0) {
-    gy -= Math.sin(Math.max(0, switchT) / 0.22 * Math.PI) * 0.14;
+    if (!reloading) gy -= Math.sin(Math.max(0, switchT) / 0.22 * Math.PI) * 0.14;
     switchT -= dt;
   }
-  guns[weaponIdx].position.set(gx, gy, gz);
+  const gun = guns[weaponIdx];
+  gun.position.set(gx, gy, gz);
+  if (reloading) poseReload(gun);
+  else gun.rotation.set(0, 0, 0);
   updateMuzzleFlash(dt);
   updateGunDisplay();
 }

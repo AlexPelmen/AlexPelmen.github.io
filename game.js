@@ -4,6 +4,7 @@ let mode = 'escape';
 
 function startGame() {
   const retry = state === 'gameover' && factory && hp <= 0;
+  resetDeathScene();
   clearCombat();
   resetRifleBoost(retry);
   score = 0; kills = 0; wave = 0; elapsed = 0;
@@ -66,22 +67,6 @@ function resumeGame() {
   if (finisher?.grab) finisher.started += lastTime - finisher.pausedAt;
 }
 
-function gameOver(won = false) {
-  closeReward(false);
-  showResult(won);
-  state = 'gameover';
-  RobotAudio.stop();
-  RoomAudio.stop();
-  firing = false;
-  Music.stop();
-  if (document.pointerLockElement) document.exitPointerLock();
-  finalScore.textContent = score;
-  finalWave.textContent = wave;
-  finalKills.textContent = kills;
-  finalTime.textContent = fmtTime(elapsed);
-  gameoverScreen.classList.remove('hidden');
-}
-
 function requestLock() {
   try {
     const p = container.requestPointerLock();
@@ -92,7 +77,7 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.target === progressionCheckbox || rewardDialog.open || state === 'crafting' || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
+  if (e.target === progressionCheckbox || e.target.closest?.('#pause-audio') || rewardDialog.open || state === 'crafting' || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) interact();
   if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
@@ -172,8 +157,8 @@ document.getElementById('arena-btn').addEventListener('click', () => launch('are
 restartBtn.addEventListener('click', () => launch(mode));
 document.getElementById('menu-btn').addEventListener('click', returnToMenu);
 
-pauseScreen.addEventListener('click', () => {
-  if (state === 'paused') requestLock();
+pauseScreen.addEventListener('click', e => {
+  if (state === 'paused' && !e.target.closest('#pause-audio')) requestLock();
 });
 
 function onResize() {
@@ -199,6 +184,8 @@ function frame(now) {
     }
     if (state === 'playing') RoomAudio.update();
     updateHud(dt);
+  } else if (state === 'gameover' && deathScene) {
+    updateDeathScene(dt);
   } else if (state === 'menu') {
     menuAngle += dt * 0.12;
     camera.position.set(Math.sin(menuAngle) * 26, 11, Math.cos(menuAngle) * 26);
@@ -225,6 +212,7 @@ function updateCombat(dt, clockStep) {
   else updateWeapon(dt);
   if (state !== 'playing') return;
   updateEnemies(dt);
+  if (state !== 'playing') return;
   dashHitEnemies();
   updateEnemyRemains(dt);
   updateProjectiles(dt);

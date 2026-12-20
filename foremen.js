@@ -175,7 +175,7 @@ function updateForeman(dt) {
     f.crown.position.y += e.mesh.scale.x * 2.85;
     f.crown.rotation.y = e.faceYaw;
     f.crown.visible = !e.downT;
-    if (!audienceActive() && !e.controlled && !behindPlayer(e) && !e.downT && (e.specialT -= dt) <= 0) {
+    if (state === 'playing' && !audienceActive() && !e.controlled && !behindPlayer(e) && !e.downT && (e.specialT -= dt) <= 0) {
       castSpecial(f, e);
       e.specialT = e.skill === 'director' ? 2.5 : 3.75;
     }
@@ -199,8 +199,8 @@ function updateForeman(dt) {
     } else if (h.zone) {
       mesh.material.opacity = age < .7 ? .2 : .58;
       hit = age > .7 && distance < 3.5 && player.y < 1;
-      if (hit && !audienceActive() && skill === 'ice') { f.slow = .4; continue; }
-      if (hit && !audienceActive() && skill === 'paint') { f.interference = .4; continue; }
+      if (state === 'playing' && hit && !audienceActive() && skill === 'ice') { f.slow = .4; continue; }
+      if (state === 'playing' && hit && !audienceActive() && skill === 'paint') { f.interference = .4; continue; }
     } else if (h.width) {
       const angle = h.angle + (skill === 'scan' ? age * 1.6 : 0);
       mesh.rotation.y = angle;
@@ -217,7 +217,7 @@ function updateForeman(dt) {
       hit = distance <= r + .3 && distance >= r * .9 - .3;
     }
     h.cooldown -= dt;
-    if (hit && !audienceActive() && h.cooldown <= 0 && player.y < 1.3) {
+    if (state === 'playing' && hit && !audienceActive() && h.cooldown <= 0 && player.y < 1.3) {
       if (skill === 'slam') {
         player.kx += dx * 2;
         player.kz += dz * 2;

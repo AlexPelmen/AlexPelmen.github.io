@@ -17,6 +17,8 @@ function showResult(won) {
 }
 
 function returnToMenu() {
+  resetDeathScene();
+  Music.stop();
   clearCombat();
   restoreArena();
   state = 'menu';

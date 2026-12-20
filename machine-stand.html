@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Стенд станков — НЯШМАШ</title>
+  <link rel="stylesheet" href="machineStand.css">
+</head>
+<body>
+  <header>
+    <div><span class="brand">НЯШМАШ</span><h1>Стенд оборудования</h1></div>
+    <a href="index.html">Вернуться в игру ↗</a>
+  </header>
+  <main>
+    <aside>
+      <h2>Оборудование</h2>
+      <nav id="machine-list" aria-label="Список станков"></nav>
+    </aside>
+    <section id="stage" aria-label="Трёхмерный демонстрационный цех">
+      <div id="machine-info" aria-live="polite">
+        <h2 id="machine-name">Загрузка моделей…</h2>
+        <span id="machine-size"></span>
+      </div>
+      <div class="view-modes" role="group" aria-label="Режим камеры">
+        <button id="orbit-mode" type="button" aria-pressed="true">Обзор</button>
+        <button id="walk-mode" type="button" aria-pressed="false">От первого лица</button>
+      </div>
+      <div id="view-hint">Перетаскивание — поворот · Колесо — приближение</div>
+      <div id="reference">Высота глаз Артёма — 1,70 м · Сетка пола — 1 м · Потолок — 8 м</div>
+      <div id="stand-crosshair" hidden></div>
+    </section>
+  </main>
+  <script src="three-r128.min.js"></script>
+  <script src="config.js"></script>
+  <script src="workshops.js"></script>
+  <script src="rewardSettings.js"></script>
+  <script src="factorySigns.js"></script>
+  <script src="factoryKit.js"></script>
+  <script src="machineModelParts.js"></script>
+  <script src="machineWorkshopModels.js"></script>
+  <script src="machineUtilityModels.js"></script>
+  <script src="machineLaboratoryModels.js"></script>
+  <script src="lathe.js"></script>
+  <script src="machineStand.js"></script>
+</body>
+</html>

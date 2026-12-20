@@ -3,6 +3,18 @@
   max-height: 96vh;
   overflow-y: auto;
 }
+.death-scene #hud { visibility: hidden; }
+.death-scene #gameover-screen {
+  background: rgba(3, 5, 9, .18);
+  backdrop-filter: none;
+}
+.death-scene #gameover-screen .panel { padding: 18px 32px; }
+.death-scene #gameover-screen .stats {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 20px;
+  margin-bottom: 14px;
+}
+.death-scene #gameover-screen .stats div { gap: 12px; }
 #start-screen .subtitle { line-height: 1.5; }
 .secondary {
   display: block;

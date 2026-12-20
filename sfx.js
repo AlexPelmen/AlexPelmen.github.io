@@ -5,6 +5,8 @@
 const Snd = {
   ctx: null,
   noiseBuf: null,
+  volume: 1,
+  master: null,
   lastHit: -1,
   lastChaserShot: -1,
   lastChaserGain: 0,
@@ -35,11 +37,19 @@ const Snd = {
     this.bus.ratio.value = 10;
     this.bus.attack.value = .002;
     this.bus.release.value = .10;
-    this.bus.connect(this.ctx.destination);
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.volume;
+    this.bus.connect(this.master);
+    this.master.connect(this.ctx.destination);
     const len = Math.floor(this.ctx.sampleRate); // 1 секунда шума
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const data = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  },
+
+  setVolume(volume) {
+    this.volume = volume;
+    if (this.master) this.master.gain.setTargetAtTime(volume, this.ctx.currentTime, .02);
   },
 
   sample(name, volume, rate, pan, offset = 0, delay = 0) {
@@ -148,8 +158,14 @@ const Snd = {
   },
   collapse()    { this.tone('sawtooth', 150, 45, 0.4, 0.14); this.noise(0.35, 0.10, 800, 100, 'lowpass'); },
   getUp()       { this.tone('sawtooth', 55, 200, 0.22, 0.10); },
-  reloadStart() { this.tone('square', 240, 170, 0.07, 0.07); },
-  reloadEnd()   { this.tone('square', 480, 760, 0.08, 0.09); },
+  reloadMove(duration, returning = false) {
+    const rate = Math.min(1.25, Math.max(1, 1.1 / duration)) * (returning ? .9 : .96);
+    this.sample('reloadRattle', .27, rate, returning ? .48 : .22);
+  },
+  reloadMagazine(duration, inserting) {
+    this.sample(inserting ? 'reloadInsert' : 'reloadRemove', inserting ? .72 : .61,
+      .95 * Math.min(1.25, Math.max(1, 1.1 / duration)), .55);
+  },
   latheCycle(cutStart, cutEnd) {
     const cut = cutEnd - cutStart;
     this.sample('impact', .23, .78, null, 0, .28);

@@ -33,9 +33,8 @@ function startReload(manual = false) {
   if (state !== 'playing' || reloading || !weaponAvailable(weaponIdx) || !reserves[weaponIdx] || mag >= WEAPONS[weaponIdx].mag) return;
   if (!manual && tutorialNeedsReload()) return;
   reloading = true;
-  reloadT = WEAPONS[weaponIdx].reload;
+  reloadT = reloadDuration = WEAPONS[weaponIdx].reload;
   reloadWrapEl.classList.remove('hidden');
-  Snd.reloadStart();
 }
 
 function completeReload() {
@@ -44,7 +43,6 @@ function completeReload() {
   reserves[weaponIdx] -= amount;
   reloading = false;
   reloadWrapEl.classList.add('hidden');
-  Snd.reloadEnd();
   tutorialReloaded();
 }
 

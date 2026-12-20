@@ -18,7 +18,7 @@ function grantFinisherReward(enemy) {
   } else if (weaponAvailable(weaponIdx)) {
     const weapon = WEAPONS[weaponIdx];
     const before = reserves[weaponIdx];
-    const added = Math.min(Math.round(stat('finisher_reward', weapon.mag * item.magazines)), reserveCapacity(weapon) - before);
+    const added = before === Infinity ? 0 : Math.min(Math.round(stat('finisher_reward', weapon.mag * item.magazines)), reserveCapacity(weapon) - before);
     reserves[weaponIdx] += added;
     message = added ? `+ ${added} патронов` : 'Запас полон';
     if (!mag) startReload();

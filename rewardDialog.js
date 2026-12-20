@@ -22,20 +22,28 @@ function displayEffect(effect) {
 
 function renderCard(card) {
   const panel = document.createElement('article');
-  const icon = document.createElement('img');
-  icon.alt = '';
-  icon.src = 'icons/' + encodeURIComponent(card.id) + '.svg';
-  panel.append(icon);
+  const effectOnly = !card.id;
+  if (effectOnly) panel.className = 'effect-only';
+  else {
+    const icon = document.createElement('img');
+    icon.alt = '';
+    icon.src = 'icons/' + encodeURIComponent(card.id) + '.svg';
+    panel.append(icon);
+  }
   const content = document.createElement('div');
-  rewardText(content, 'h3', card.name);
-  rewardText(content, 'p', card.desc);
+  if (!effectOnly) {
+    rewardText(content, 'h3', card.name);
+    rewardText(content, 'p', card.desc);
+  }
   for (const effect of card.effects) {
+    const subject = catalog.subjects.get(effect.effect_subject);
     const row = document.createElement('div');
     row.className = 'effect-line';
     const limit = effect.max == null ? '' : ' (макс. ' + effect.max + ')';
-    rewardText(row, 'span', catalog.subjects.get(effect.effect_subject).name + limit);
+    rewardText(row, effectOnly ? 'h3' : 'span', subject.name + limit);
     rewardText(row, 'strong', displayEffect(effect));
     content.append(row);
+    if (effectOnly) rewardText(content, 'p', subject.desc);
   }
   panel.append(content);
   rewardBody.replaceChildren(panel);

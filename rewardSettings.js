@@ -61,7 +61,9 @@ function randomItem() {
 
 function randomEffect() {
   const actions = ['start_trial', 'random_item', 'random_effect', 'remove_negative_item', 'remove_weapon'];
-  const candidates = catalog.cards.filter(c => !c.acquisition &&
-    c.effects.length && c.effects.every(e => !actions.includes(e.effect_subject)));
-  return candidates[Math.floor(Math.random() * candidates.length)];
+  const candidates = catalog.cards.flatMap(c => c.effects).filter(e => !actions.includes(e.effect_subject));
+  const effect = candidates[Math.floor(Math.random() * candidates.length)];
+  if (!effect) return;
+  const { name, desc } = catalog.subjects.get(effect.effect_subject);
+  return { name, desc, effects: [effect] };
 }

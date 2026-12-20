@@ -1,14 +1,13 @@
 'use strict';
 
 const Music = {
-  track: new Audio('music/Theme.mp3'),
+  track: Object.assign(new Audio('music/Theme.mp3'), { volume: .40 }),
 
   started: false,
 
   start() {
     this.started = true;
     this.track.loop = true;
-    this.track.volume = .40;
     this.resume();
   },
 
@@ -27,6 +26,11 @@ const Music = {
     this.track.play().catch(err => {
       if (err.name !== 'AbortError') console.warn('Не удалось включить музыку', err);
     });
+  },
+
+  setVolume(volume) {
+    if (volume > 0) this.track.volume = volume;
+    this.track.muted = volume === 0;
   },
 
   toggleMute() {

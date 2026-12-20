@@ -1,12 +1,16 @@
 'use strict';
 
-function stationSite() {
-  // У центрального острова ищем ближайшую свободную площадку с проходом.
+function stationSite(w, d) {
+  // Вокруг крупного станка оставляем место для подхода и проходов цеха.
+  const clearance = 2.75;
+  const halfW = w / 2 + clearance, halfD = d / 2 + clearance;
   for (let r = 0; r <= 24; r++) {
-    for (let i = 0; i < 16; i++) {
-      const x = Math.round(r * Math.sin(i * Math.PI / 8));
-      const z = Math.round(r * Math.cos(i * Math.PI / 8));
-      if (!standingOnCrate(x, z, 2.45)) return { x, z };
+    for (let i = 0; i < 32; i++) {
+      const x = Math.round(r * Math.sin(i * Math.PI / 16));
+      const z = Math.round(r * Math.cos(i * Math.PI / 16));
+      if (Math.abs(x) + halfW >= CFG.arenaHalf || Math.abs(z) + halfD >= CFG.arenaHalf) continue;
+      if (crateAABBs.every(c => x + halfW <= c.minX || x - halfW >= c.maxX ||
+        z + halfD <= c.minZ || z - halfD >= c.maxZ)) return { x, z };
     }
   }
 }
@@ -16,36 +20,38 @@ function addRewardStation(floor) {
   const key = floor.plan.shop.key;
   if (!key || key === 'machine' || key === 'break') return;
   const data = catalog.machines[key];
-  const site = stationSite();
-  if (!data?.effects.length || !site) return;
+  const size = REWARD_MACHINE_SIZES[key];
+  if (!data?.effects.length || !size) return;
+  const { w, d, h } = size;
+  const site = stationSite(w, d);
+  if (!site) return;
   const { x, z } = site;
-  const { box, tube, sign, root, collider } = floor.kit;
+  const { box, root, collider } = floor.kit;
   const cyan = 0x00e9fa;
   const paint = floor.plan.shop.color;
-  tube(0x1e2b40, x, .09, z, 2.15, .18, 2.15);
-  tube(cyan, x, .19, z, 1.94, .05, 1.94, true);
-  box(0x283045, x, .73, z, 1.32, 1.07, 1.05);
-  box(0x0d1523, x, 1.3, z, 1.64, .18, 1.28);
-  box(0x101a2d, x, 1.74, z, 1.54, .82, .64);
   for (const side of [-1, 1]) {
-    box(paint, x + side * .74, 1.67, z, .12, 1, .77, true);
-    for (let i = 0; i < 4; i++) box(0x0d1523, x, .54 + i * .12, z + side * .53, 1, .055, .05);
-    sign([data.name], x, 1.78, z + side * .33, 1.32, .52, '#00e9fa', '#07121b', side < 0 ? Math.PI : 0);
-    for (let i = -2; i <= 2; i++) box(i === 2 ? paint : cyan, x + i * .24, 1.4, z + side * .48, .17, .04, .16, true);
+    box(cyan, x + side * (w / 2 + .20), .018, z, .065, .032, d + .40, true);
+    box(cyan, x, .018, z + side * (d / 2 + .20), w + .40, .032, .065, true);
   }
-  const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(.28), new THREE.MeshBasicMaterial({ color: cyan }));
-  lamp.position.set(x, 2.63, z);
+  buildRewardMachine(floor.kit, key, data.name, x, z, paint);
+  const markerY = h > 6.5 ? 2.7 : h + .42;
+  const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(.34), new THREE.MeshBasicMaterial({ color: cyan }));
+  lamp.position.set(x, markerY, z + (h > 6.5 ? d / 2 + .30 : 0));
   root.add(lamp);
-  collider(x, z, 1.6, 1.24, 2.2, false);
-  floor.station = { x, z, data, lamp, used: false, active: 0 };
+  collider(x, z, w, d, h, h > 4);
+  const bounds = new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - d / 2),
+    new THREE.Vector3(x + w / 2, h, z + d / 2));
+  floor.station = { x, z, data, bounds, markerY, lamp, used: false, active: 0 };
 }
 
-function stationInSight(s, distance) {
+function stationInSight(s, distance, x, z) {
   if (distance > 10 || Math.abs(player.y) > 2.6) return false;
-  const v = tmpV3.set(s.x, 1.65, s.z).sub(camera.position);
-  if (distance > 3 && camera.getWorldDirection(camDir).dot(v.clone().normalize()) < .97) return false;
-  raycaster.set(camera.position, v.normalize());
-  raycaster.far = Math.max(0, distance - 1.08);
+  const v = distance <= 2.3 ? tmpV3.set(x, 1.65, z).sub(camera.position).normalize()
+    : camera.getWorldDirection(camDir);
+  raycaster.set(camera.position, v);
+  const hit = raycaster.ray.intersectBox(s.bounds, tmpV2);
+  if (!hit) return false;
+  raycaster.far = Math.max(0, camera.position.distanceTo(hit) - .04);
   return !raycaster.intersectObjects(obstacleMeshes, false).length;
 }
 
@@ -58,11 +64,13 @@ function rewardTarget(f) {
   }
   const station = f.station;
   if (!station || station.used) return;
-  const distance = Math.hypot(station.x - player.x, station.z - player.z);
-  if (!stationInSight(station, distance)) return;
+  const { min, max } = station.bounds;
+  const x = clamp(player.x, min.x, max.x), z = clamp(player.z, min.z, max.z);
+  const distance = Math.hypot(x - player.x, z - player.z);
+  if (!stationInSight(station, distance, x, z)) return;
   const unavailable = !empty ? 'Заверши бой' :
     f.plan.shop.key === 'stamping' && !weaponAvailable(weaponIdx) ? 'Нет оружия' : '';
-  return { station, label: unavailable || station.data.label, blocked: !!unavailable || distance > 3 };
+  return { station, label: unavailable || station.data.label, blocked: !!unavailable || distance > 2.3 };
 }
 
 function useRewardTarget() {
@@ -127,7 +135,7 @@ function updateRewardStation(f, dt) {
   if (!s) return;
   s.active = Math.max(0, s.active - dt);
   s.lamp.rotation.y += dt * (2 + 22 * s.active);
-  s.lamp.position.y = 2.63 + .12 * Math.sin(elapsed * 3) + .65 * s.active;
+  s.lamp.position.y = s.markerY + .12 * Math.sin(elapsed * 3) + .65 * s.active;
   s.lamp.scale.setScalar(1 + .6 * s.active);
   s.lamp.visible = !s.used;
 }

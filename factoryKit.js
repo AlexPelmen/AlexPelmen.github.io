@@ -7,6 +7,8 @@ function factoryKit() {
     box: new THREE.BoxGeometry(),
     tube: new THREE.CylinderGeometry(.5, .5, 1, 16),
     ball: new THREE.SphereGeometry(.5, 12, 8),
+    taper: new THREE.CylinderGeometry(.28, .5, 1, 16),
+    ring: new THREE.TorusGeometry(.38, .12, 8, 24),
   };
   const batches = new Map();
   const solid = new THREE.MeshPhongMaterial({ color: 0x585973, specular: 0x161729, flatShading: true });
@@ -93,6 +95,7 @@ function factoryKit() {
   return {
     root, collider, sign, finish, dispose,
     box: part.bind(null, 'box'), tube: part.bind(null, 'tube'), ball: part.bind(null, 'ball'),
+    taper: part.bind(null, 'taper'), ring: part.bind(null, 'ring'),
     smoothBall: (color, x, y, z, w, h, d) => part('ball', color, x, y, z, w, h, d, smooth),
   };
 }

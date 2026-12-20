@@ -42,16 +42,15 @@ const CREATURE_DEFS = {
   tank:   { torso: [0.80, 0.75, 0.74], hipY: 0.90, legLen: 0.90, legThick: 0.27, armLen: 1.10, armThick: 0.24, lean: 0.07, strideAmp: 0.65, bob: 0.07 },
 };
 
-const MAX_RESERVE_MAGAZINES = 5;
 const WEAPONS = [
-  { name: 'ШТУРМ', dmg: 25,  interval: 0.105, mag: 30, reload: 1.35, spread: 0.028, pellets: 1, auto: true,  recoil: 2.0, shake: 0,    color: 0x00e5ff, snd: 'rifle' },
-  { name: 'ДРОБЬ', dmg: 84,  interval: 0.8,   mag: 6,  reload: 2.1,  spread: 0.24,  pellets: 8, auto: false, recoil: 5.5, viewKick: 10, pushBack: 2.4, shake: 0.28, color: 0xff9500, snd: 'shotgun' },
-  { name: 'СНАЙП', startingReserve: 40, dmg: 260, interval: 1.05,  mag: 10, reload: 1.9,  spread: 0.005, pellets: 1, auto: false, recoil: 7.0, viewKick: 13, pushBack: 3.3, shake: 0.4,  color: 0xa24bff, snd: 'sniper', pierce: 5 },
-  { name: 'ПИСТОЛЕТ', dmg: 16, interval: 0.24, mag: 12, reload: 1.1, spread: 0.012, pellets: 1, auto: false, recoil: 1.6, shake: 0.03, color: 0x39ff88, snd: 'pistol', hitsToKill: { runner: 3 } },
+  { name: 'ШТУРМ', dmg: 25,  interval: 0.105, mag: 30, reserveLimit: 150, reload: 1.35, spread: 0.028, pellets: 1, auto: true,  recoil: 2.0, shake: 0,    color: 0x00e5ff, snd: 'rifle' },
+  { name: 'ДРОБЬ', dmg: 84,  interval: 0.8,   mag: 6,  reserveLimit: 30, reload: 2.1,  spread: 0.24,  pellets: 8, auto: false, recoil: 5.5, viewKick: 10, pushBack: 2.4, shake: 0.28, color: 0xff9500, snd: 'shotgun' },
+  { name: 'СНАЙП', startingReserve: 40, dmg: 260, interval: 1.05,  mag: 10, reserveLimit: 50, reload: 1.9,  spread: 0.005, pellets: 1, auto: false, recoil: 7.0, viewKick: 13, pushBack: 3.3, shake: 0.4,  color: 0xa24bff, snd: 'sniper', pierce: 5 },
+  { name: 'ПИСТОЛЕТ', dmg: 16, interval: 0.24, mag: 12, reserveLimit: Infinity, reload: 1.1, spread: 0.012, pellets: 1, auto: false, recoil: 1.6, shake: 0.03, color: 0x39ff88, snd: 'pistol', hitsToKill: { runner: 3 } },
 ];
 
 function reserveCapacity(weapon) {
-  return weapon.reserveLimit ?? weapon.mag * MAX_RESERVE_MAGAZINES;
+  return weapon.reserveLimit;
 }
 
 const BOSS = { hp: 1500, speed: 4.2, radius: 2.6, dmg: 30, score: 3000, color: 0xff1744 };

@@ -17,7 +17,7 @@ function game() {
   }
   run(`
     let hp = 100, mag = 12, weaponIdx = 3, finisher = null;
-    const hudCache = {}, mags = [30, 6, 10, 12], reserves = [150, 30, 40, 60];
+    const hudCache = {}, mags = [30, 6, 10, 12], reserves = [150, 30, 40, Infinity];
     installCatalog(settings);
     resetResources();
     const card = name => catalog.cards.find(c => c.name === name);
@@ -187,10 +187,61 @@ test('Удаление долга пересчитывает более позд
   assert.equal(run("catalog.byId.get(catalog.machines.testing.effects[0].effects[0].reward_trait).name"), 'Храбрый');
 });
 
+test('Ёмкость магазина и максимальный запас патронов независимы', () => {
+  const run = game();
+  const limits = () => Array.from(run('WEAPONS.map(reserveCapacity)'));
+  assert.deepEqual(limits(), [150, 30, 50, Infinity]);
+  run("grantReward(card('Лентяй'), 'trait')");
+  assert.deepEqual(Array.from(run('WEAPONS.map(w => w.mag)')), [15, 3, 5, 6]);
+  assert.deepEqual(limits(), [150, 30, 50, Infinity]);
+  assert.deepEqual(Array.from(run('reserves')), [150, 30, 40, Infinity]);
+  run("add('Глубокая коробка с ручкой')");
+  assert.deepEqual(limits(), [300, 60, 100, Infinity]);
+  run("add('Рожок-пирожок'); shredItem(progress.entries[0])");
+  assert.deepEqual(Array.from(run('WEAPONS.map(w => w.mag)')), [60, 12, 20, 24]);
+  assert.deepEqual(limits(), [300, 60, 100, Infinity]);
+  run("shredItem(progress.entries[0]); add('Пакет из пятерочки')");
+  assert.deepEqual(limits(), [75, 15, 25, Infinity]);
+  assert.deepEqual(Array.from(run('reserves')), [75, 15, 25, Infinity]);
+});
+
 test('Все карточки поддерживают численный пересчёт без повторного запуска действий', () => {
   const run = game();
   assert.ok(run(`catalog.cards.every(card => {
     progress.operations = compileEffects([{ card }]);
     return card.effects.every(effect => Number.isFinite(stat(effect.effect_subject)));
   })`));
+});
+
+test('Реагент выдаёт и показывает один эффект из общего пула наград', () => {
+  const run = game();
+  run(`
+    const make = tag => ({ tag, children: [], append(child) { this.children.push(child); },
+      replaceChildren(...children) { this.children = children; }, addEventListener() {} });
+    const body = make('body');
+    const document = { createElement: make, getElementById: id => id === 'reward-body' ? body : make(id) };
+    const pool = catalog.cards.flatMap(c => c.effects).filter(e =>
+      !['start_trial', 'random_item', 'random_effect', 'remove_negative_item', 'remove_weapon'].includes(e.effect_subject));
+    const sampled = pool.map((effect, i) => {
+      Math.random = () => (i + .5) / pool.length;
+      return randomEffect();
+    });
+    const pick = (id, i = 0) => sampled[pool.indexOf(catalog.byId.get(id).effects[i])];
+  `);
+  assert.ok(run('sampled.every((r, i) => r.effects.length === 1 && r.effects[0] === pool[i] && !r.id)'));
+  assert.equal(run("pick('trait_32', 1).name"), 'Стоимость добивания');
+  assert.equal(run("pick('item_stamping_9', 1).effects[0].effect_value"), 'x0.01');
+  assert.equal(run("pick('machine_stamping_1', 1).effects[0].effect_subject"), 'energy_regen');
+  run(read('rewardDialog.js'));
+  run("const reagent = pick('item_power_5'); renderCard(reagent)");
+  const panel = run('body.children[0]');
+  assert.equal(panel.children.length, 1);
+  const [row, desc] = panel.children[0].children;
+  assert.deepEqual(Array.from(row.children, e => e.textContent), ['Перезарядка', '+33%']);
+  assert.equal(desc.textContent, 'Скорость перезарядки оружия');
+  run("grantReward(reagent, 'effect')");
+  assert.equal(run("stat('reload_speed')"), 1.33);
+  assert.equal(run('progress.seen.size'), 0);
+  run("renderCard(catalog.byId.get('item_power_5'))");
+  assert.equal(run('body.children[0].children[0].tag'), 'img');
 });

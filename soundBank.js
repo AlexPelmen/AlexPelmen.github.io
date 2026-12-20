@@ -238,5 +238,6 @@ function makeSoundBank(ctx) {
     liftStep: footstep(.2, 119, .55, .54),
     clap: clap(), cheer: cheer(),
     finisher: finisherImpact(),
+    ...makeReloadSounds(render, burst, noise),
   };
 }

@@ -51,6 +51,9 @@
 #ammo-box[hidden] { display: none; }
 .effect-line { display: flex; align-items: center; justify-content: space-between; gap: .6em; margin-top: .8em; }
 .effect-line strong { color: var(--cyan); font-size: 1.32em; white-space: nowrap; }
+#reward article.effect-only { grid-template-columns: 1fr; padding: 1em 1.25em; }
+#reward article.effect-only > div { border: 0; padding: 0; }
+#reward .effect-only .effect-line { margin-top: 0; align-items: baseline; }
 #reward-actions { display: flex; justify-content: center; gap: min(5vw, 52px); margin: 1.9em 1% .35em; }
 #reward button, #reward select {
   font: bold 1.25em/1.2 "Segoe UI", sans-serif;

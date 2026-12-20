@@ -100,11 +100,48 @@ function buildGun() {
 
 function applyGunVisual() {
   for (let i = 0; i < guns.length; i++) guns[i].visible = i === weaponIdx && weaponAvailable(i) && state !== 'menu';
-  muzzleMarker = guns[weaponIdx].userData.muzzle;
-  muzzleLight = guns[weaponIdx].userData.light;
+  const gun = guns[weaponIdx];
+  gun.position.copy(GUN_POS);
+  gun.rotation.set(0, 0, 0);
+  muzzleMarker = gun.userData.muzzle;
+  muzzleLight = gun.userData.light;
   muzzleFlashT = 0;
   updateMuzzleFlash(0);
   updateGunDisplay();
+}
+
+const RELOAD_RETURN = .74;
+
+function reloadProgress() {
+  return 1 - Math.max(0, reloadT) / reloadDuration;
+}
+
+function updateReload(dt) {
+  const before = reloadProgress();
+  reloadT -= dt;
+  const progress = reloadProgress();
+  const reached = phase => before < phase && progress >= phase;
+  if (reached(.05)) Snd.reloadMove(reloadDuration);
+  if (reached(.36)) Snd.reloadMagazine(reloadDuration, false);
+  if (reached(.60)) Snd.reloadMagazine(reloadDuration, true);
+  if (reached(RELOAD_RETURN)) Snd.reloadMove(reloadDuration, true);
+  reloadBarEl.style.width = (progress * 100).toFixed(1) + '%';
+  if (reloadT <= 0) completeReload();
+}
+
+function poseReload(gun) {
+  const progress = reloadProgress();
+  const smooth = THREE.MathUtils.smoothstep;
+  // Подъём дула, уход вправо, затем резкий возврат с небольшим кивком.
+  const lift = smooth(progress, 0, .15) * (1 - smooth(progress, .81, .94));
+  const swing = smooth(progress, 0, .33) * (1 - smooth(progress, RELOAD_RETURN, .91));
+  const settle = Math.sin(Math.PI * smooth(progress, .90, 1));
+  const horizontal = camera.aspect * Math.tan(camera.fov * Math.PI / 360);
+  const offscreen = .35 + 1.05 * horizontal;
+  gun.position.x += (offscreen - GUN_POS.x) * swing;
+  gun.position.y += .035 * lift - .025 * settle;
+  gun.position.z -= .04 * lift;
+  gun.rotation.set(1.13 * lift - .13 * settle, -.14 * swing, -.18 * lift + .05 * settle);
 }
 
 function switchWeapon(idx) {

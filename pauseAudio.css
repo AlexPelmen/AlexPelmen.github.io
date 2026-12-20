@@ -1,0 +1,40 @@
+#pause-screen .panel {
+  max-width: min(520px, 96vw);
+  max-height: 96vh;
+  padding-inline: min(56px, 8vw);
+  overflow-y: auto;
+}
+
+#pause-audio {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding: 18px 0;
+  border-block: 1px solid rgba(0, 229, 255, 0.18);
+  text-align: left;
+}
+
+.volume-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 15px;
+}
+
+.volume-control output {
+  color: var(--neon-cyan);
+  font: bold 15px Consolas, monospace;
+}
+
+.volume-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--neon-cyan);
+  cursor: pointer;
+}
+
+.volume-control input:focus-visible {
+  outline: 1px solid var(--neon-cyan);
+  outline-offset: 3px;
+}

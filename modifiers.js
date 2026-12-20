@@ -69,7 +69,7 @@ function rebuildStats() {
   WEAPONS.forEach((w, index) => {
     const base = originalWeapons[index];
     w.mag = Math.max(1, Math.round(stat('magazine_size', base.mag)));
-    w.reserveLimit = Math.max(0, Math.round(stat('ammo_capacity', w.mag * MAX_RESERVE_MAGAZINES)));
+    w.reserveLimit = base.reserveLimit === Infinity ? Infinity : Math.max(0, Math.round(stat('ammo_capacity', base.reserveLimit)));
     w.interval = base.interval / Math.max(.001, stat('fire_rate'));
     w.reload = base.reload / Math.max(.001, stat('reload_speed'));
     w.pellets = Math.max(1, Math.round(stat('bullet_count', base.pellets)));

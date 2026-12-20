@@ -15,7 +15,7 @@ const mags = WEAPONS.map(w => w.mag);
 const startingReserves = WEAPONS.map(w => Math.min(w.startingReserve ?? Infinity, reserveCapacity(w)));
 const reserves = startingReserves.slice();
 let mag = mags[0];
-let reloading = false, reloadT = 0;
+let reloading = false, reloadT = 0, reloadDuration = 0;
 let firing = false, fireT = 0, recoil = 0;
 let muzzleFlashT = 0;
 let walkT = 0;
