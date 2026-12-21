@@ -1,7 +1,8 @@
 'use strict';
 
-let phoneRig, phoneGlass, phoneDisplay;
+let phoneRig, phoneGlass, phoneDisplay, watchDisplay;
 let phoneLower = 0, shownDebt = -1, shownEnergy = -1;
+let shownWatchSecond = -1;
 
 function buildPhone() {
   gripHand = makeLeftHand(false);
@@ -21,6 +22,59 @@ function buildPhone() {
     new THREE.MeshBasicMaterial({ map: phoneDisplay, fog: false, toneMapped: false }));
   phoneGlass.position.z = 3;
   handset.add(phoneGlass);
+
+  const watchCanvas = document.createElement('canvas');
+  watchCanvas.width = 384;
+  watchCanvas.height = Math.round(watchCanvas.width * PHONE_WATCH.height / PHONE_WATCH.width);
+  watchDisplay = new THREE.CanvasTexture(watchCanvas);
+  watchDisplay.anisotropy = phoneDisplay.anisotropy;
+  const watchGlass = new THREE.Mesh(makeWatchScreenGeometry(),
+    new THREE.MeshBasicMaterial({ map: watchDisplay, fog: false, toneMapped: false }));
+  watchGlass.position.set(PHONE_WATCH.x, PHONE_WATCH.y, PHONE_WATCH.z);
+  watchGlass.rotation.z = PHONE_WATCH.angle;
+  handset.add(watchGlass);
+}
+
+// Время совпадает с таймером забега и замирает на паузе.
+function paintWatch() {
+  const seconds = Math.floor(elapsed);
+  if (seconds === shownWatchSecond) return;
+  shownWatchSecond = seconds;
+  const time = fmtTime(seconds).padStart(5, '0');
+  const g = watchDisplay.image.getContext('2d');
+  const { width: canvasWidth, height: canvasHeight } = watchDisplay.image;
+  const masks = ['012345','12','01643','01236','5612','05623','056432','012','0123456','012356'];
+  const segments = [[9,0,45,0],[54,9,54,48],[54,66,54,105],
+    [9,114,45,114],[0,66,0,105],[0,9,0,48],[9,57,45,57]];
+  const width = (time.length - 1) * 70 + 26;
+  const scale = Math.min(1, (canvasWidth - 32) / width);
+  g.fillStyle = '#090f17';
+  g.fillRect(0, 0, canvasWidth, canvasHeight);
+  g.save();
+  g.translate((canvasWidth - width * scale) / 2 + 5, (canvasHeight - 114 * scale) / 2);
+  g.scale(scale, scale);
+  g.fillStyle = g.strokeStyle = '#00e9ff';
+  g.shadowColor = '#00bfff';
+  g.shadowBlur = 9;
+  g.lineWidth = 12;
+  g.lineCap = 'square';
+  for (const digit of time) {
+    if (digit === ':') {
+      g.fillRect(3, 28, 12, 12);
+      g.fillRect(3, 73, 12, 12);
+      g.translate(26, 0);
+    } else {
+      g.beginPath();
+      for (const i of masks[Number(digit)]) {
+        const [x, y, x2, y2] = segments[i];
+        g.moveTo(x, y); g.lineTo(x2, y2);
+      }
+      g.stroke();
+      g.translate(70, 0);
+    }
+  }
+  g.restore();
+  watchDisplay.needsUpdate = true;
 }
 
 function paintPhone() {
@@ -107,6 +161,7 @@ function updatePhone(dt) {
     phoneLower += ((lower ? 1 : 0) - phoneLower) * Math.min(1, dt * (lower ? 38 : 10));
   }
   paintPhone();
+  paintWatch();
   // Экран сохраняет размер и положение при изменении FOV и пропорций окна.
   const z = .24, height = 2 * z * Math.tan(camera.fov * Math.PI / 360);
   const scale = height * Math.min(.00104, camera.aspect * .00091);
