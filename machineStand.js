@@ -68,9 +68,10 @@ function makeExhibit(shop, names, i) {
   const name = names[key]?.name || shop.name;
   const x = (i % 4 - 1.5) * 13, z = (Math.floor(i / 4) - 1.5) * 13;
   const kit = factoryKit();
-  if (key === 'machine') buildLathe(kit);
-  else buildRewardMachine(kit, key, name, 0, 0, shop.color);
-  standMannequin(kit, w / 2 + .76, d / 2 + .20);
+  const lathe = key === 'machine' ? buildLathe(kit) : null;
+  const motions = lathe ? [] : buildRewardMachine(kit, key, name, 0, 0, shop.color);
+  const mannequin = kit.movingGroup(w / 2 + .76, 0, d / 2 + .20);
+  standMannequin(mannequin, w / 2 + .76, d / 2 + .20);
   kit.finish();
   kit.root.position.set(x, 0, z);
   scene.add(kit.root);
@@ -80,7 +81,7 @@ function makeExhibit(shop, names, i) {
   button.textContent = name;
   button.style.setProperty('--machine-color', '#' + shop.color.toString(16).padStart(6, '0'));
   document.getElementById('machine-list').append(button);
-  const item = { key, name, x, z, w, d, h, root: kit.root, button };
+  const item = { key, name, x, z, w, d, h, root: kit.root, button, lathe, motions, mannequin: mannequin.group, data: names[key] };
   button.addEventListener('click', () => selectExhibit(item));
   exhibits.push(item);
 }
@@ -195,6 +196,7 @@ function animateStand(time) {
     if (walkAllowed(x + dx, z)) camera.position.x += dx;
     if (walkAllowed(camera.position.x, z + dz)) camera.position.z += dz;
   }
+  if (mode === 'preview') updatePreview(dt);
   renderer.render(scene, camera);
   requestAnimationFrame(animateStand);
 }
@@ -207,7 +209,7 @@ async function initStand() {
   } catch (error) { console.info('Используем названия цехов', error); }
   standHall();
   SHOPS.filter(shop => shopKeys[shop.skill] && shop.skill !== 'bounce').forEach((shop, i) => makeExhibit(shop, names, i));
-  selectExhibit(exhibits.find(e => e.key === 'foundr'));
+  selectExhibit(exhibits.find(e => e.key === 'machine'));
   requestAnimationFrame(animateStand);
 }
 initStand();

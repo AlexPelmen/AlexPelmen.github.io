@@ -66,7 +66,7 @@ function updateMission(f) {
     objective = final ? 'Открой дверь' : 'Войди в лифт';
   }
   if (atExit) prompt = 'Удерживай E   ·   ' + Math.floor(f.turn * 10) + '%';
-  const reward = atExit ? null : rewardTarget(f);
+  const reward = atExit || state !== 'playing' ? null : rewardTarget(f);
   if (reward) prompt = (reward.blocked ? '' : '[E] ') + reward.label;
   else if (f.trial && !atExit) objective = 'Испытание · ' + f.trial.remaining;
   if (atLathe) prompt = '[E] Выточить оружие';

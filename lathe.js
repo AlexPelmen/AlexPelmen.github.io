@@ -73,7 +73,7 @@ function buildLathe({ root, box, tube, sign, collider }) {
   carriageBox(trim, .05, 1.88, .3, .92, .19, 1.04);
   carriageBox(steel, .05, 2.02, .38, .6, .18, .64);
   carriageBox(black, .05, 2.16, .29, .41, .15, .55);
-  carriageBox(amber, .05, 2.19, .027, .17, .08, .17);
+  carriageBox(amber, .05, 2.25, .234, .14, .10, .21);
   carriageBox(panel, .05, 1.46, 1.02, 1.14, .48, .26);
   tube(darkSteel, 0, 1.52, .94, .105, 5.76, .105, false, 0, 0, across);
   movingPart(carriage, new THREE.CylinderGeometry(.155, .155, .12, 16), steel, .29, 1.42, 1.18, across);
@@ -103,11 +103,14 @@ function buildLathe({ root, box, tube, sign, collider }) {
   box(steel, 2.34, 1.66, 1.46, 1.59, .61, .1);
   sign(['ТОКАРНЫЙ', 'СТАНОК'], 2.12, 1.71, 1.52, .91, .36, '#aaffcf', '#13251f');
   for (const x of [2.77, 2.95]) tube(green, x, 1.83, 1.53, .085, .06, .085, true, across);
-  tube(0xf6373c, 2.86, 1.57, 1.55, .21, .12, .21, true, across);
+  const button = new THREE.Group();
+  movingPart(button, new THREE.CylinderGeometry(.105, .105, .12, 24), 0xff3838, 2.86, 1.57, 1.55, across);
+  root.add(button);
   sign(['ШПИНДЕЛЬ  /  ТС-10'], -2.52, 2.87, 1.04, 1.66, .21);
 
   for (const x of [-3.86, 3.86]) box(amber, x, .016, 0, .085, .024, 3.58, true);
   for (const z of [-1.79, 1.79]) box(amber, 0, .016, z, 7.8, .024, .085, true);
   collider(0, .05, 7.2, 3, 3.32);
-  return { control: new THREE.Vector3(2.34, 1.45, 1.62), spindle, stock, carriage };
+  const bounds = new THREE.Box3(new THREE.Vector3(-3.6, 0, -1.45), new THREE.Vector3(3.6, 3.32, 1.55));
+  return { control: new THREE.Vector3(2.34, 1.45, 1.62), bounds, spindle, stock, carriage, button };
 }

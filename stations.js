@@ -1,5 +1,7 @@
 'use strict';
 
+const REWARD_STATION_REACH = 6.9;
+
 function stationSite(w, d) {
   // Вокруг крупного станка оставляем место для подхода и проходов цеха.
   const clearance = 2.75;
@@ -33,7 +35,7 @@ function addRewardStation(floor) {
     box(cyan, x + side * (w / 2 + .20), .018, z, .065, .032, d + .40, true);
     box(cyan, x, .018, z + side * (d / 2 + .20), w + .40, .032, .065, true);
   }
-  buildRewardMachine(floor.kit, key, data.name, x, z, paint);
+  const motions = buildRewardMachine(floor.kit, key, data.name, x, z, paint);
   const markerY = h > 6.5 ? 2.7 : h + .42;
   const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(.34), new THREE.MeshBasicMaterial({ color: cyan }));
   lamp.position.set(x, markerY, z + (h > 6.5 ? d / 2 + .30 : 0));
@@ -41,7 +43,7 @@ function addRewardStation(floor) {
   collider(x, z, w, d, h, h > 4);
   const bounds = new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - d / 2),
     new THREE.Vector3(x + w / 2, h, z + d / 2));
-  floor.station = { x, z, data, bounds, markerY, lamp, used: false, active: 0 };
+  floor.station = { key, x, z, data, bounds, markerY, lamp, motions, used: false, active: 0 };
 }
 
 function stationInSight(s, distance, x, z) {
@@ -70,7 +72,7 @@ function rewardTarget(f) {
   if (!stationInSight(station, distance, x, z)) return;
   const unavailable = !empty ? 'Заверши бой' :
     f.plan.shop.key === 'stamping' && !weaponAvailable(weaponIdx) ? 'Нет оружия' : '';
-  return { station, label: unavailable || station.data.label, blocked: !!unavailable || distance > 2.3 };
+  return { station, label: unavailable || station.data.label, blocked: !!unavailable || distance > REWARD_STATION_REACH };
 }
 
 function useRewardTarget() {
@@ -80,13 +82,7 @@ function useRewardTarget() {
     const { boss } = target.loot;
     offerChoice(boss.items, 'item', boss.name, '', () => { target.loot.used = true; });
   } else {
-    const station = target.station;
-    const consume = () => { station.used = true; };
-    station.active = .6;
-    Snd.tone('triangle', 370, 950, .26, .12);
-    const data = station.data;
-    if (data.custom_click_reaction) specialMachine(station, consume);
-    else offerChoice(data.effects, 'effect', data.name, data.desc, consume);
+    startStationOperation(target.station);
   }
   return true;
 }

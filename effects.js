@@ -20,6 +20,8 @@ function initParticles() {
   if (renderer && (renderer.capabilities.isWebGL2 || renderer.extensions.has('ANGLE_instanced_arrays'))) {
     sparkBatch = new THREE.InstancedMesh(partGeo, getPartMat(0xffffff), 240);
     sparkBatch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // В r128 setColorAt выделяет буфер по текущему count при первом вызове.
+    sparkBatch.setColorAt(0, sparkBatch.material.color);
     sparkBatch.count = 0;
     sparkBatch.visible = false;
     scene.add(sparkBatch);
@@ -32,7 +34,7 @@ function initParticles() {
   }
 }
 
-function burst(pos, hex, count, speed) {
+function burst(pos, hex, count, speed, machining = false) {
   let spawned = 0;
   for (const p of particles) {
     if (spawned >= count) break;
@@ -48,6 +50,12 @@ function burst(pos, hex, count, speed) {
     p.vel.set(Math.cos(a) * Math.cos(b) * s, Math.sin(b) * s + speed * 0.25, Math.sin(a) * Math.cos(b) * s);
     p.maxLife = p.life = 0.45 + Math.random() * 0.4;
     p.size = 0.7 + Math.random() * 0.9;
+    if (machining) {
+      p.size *= .22;
+      p.maxLife = p.life = .24 + Math.random() * .22;
+      p.vel.y = Math.abs(p.vel.y) + .28;
+      p.vel.z = Math.abs(p.vel.z) * .63;
+    }
     p.mesh.scale.setScalar(p.size);
   }
 }

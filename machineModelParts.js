@@ -27,7 +27,7 @@ const REWARD_MACHINE_SIZES = {
 // Все детали используют общие инстансированные меши цеха.
 function machineModelParts(kit, x, z, accent, scale = 1, material = new THREE.MeshPhongMaterial({
     color: 0xffffff, specular: 0x444c57, shininess: 28, flatShading: true,
-  })) {
+  }), motions = []) {
   const height = y => .42 + (y - .42) * scale;
   function local(shape) {
     return (color, u, y, v, w, h, d, glow = false, rx = 0, ry = 0, rz = 0) =>
@@ -38,7 +38,34 @@ function machineModelParts(kit, x, z, accent, scale = 1, material = new THREE.Me
   const ball = local('ball'), taper = local('taper');
   const sign = (lines, u, y, v, w, h, color, bg, turn) =>
     kit.sign(lines, x + u * scale, height(y), z + v * scale, w * scale, h * scale, color, bg, turn);
-  const section = (u, v, factor = 1) => machineModelParts(kit, x + u * scale, z + v * scale, accent, scale * factor, material);
+  const section = (u, v, factor = 1) => machineModelParts(kit, x + u * scale, z + v * scale, accent,
+    scale * factor, material, motions);
+  function articulated(u, y, v) {
+    const moving = kit.movingGroup(x + u * scale, height(y), z + v * scale);
+    const model = machineModelParts({ ...kit, ...moving }, x, z, accent, scale, material, motions);
+    model.group = moving.group;
+    return model;
+  }
+  function motion(u, y, v, property, axis, amplitude, rate, spin = false) {
+    const model = articulated(u, y, v);
+    const target = model.group[property];
+    motions.push({ target, axis, origin: target[axis], amplitude, rate, spin });
+    return model;
+  }
+  // Для деталей, появляющихся только во время работы, смещение считается от точки крепления.
+  function process(u, y, v, animate) {
+    const model = articulated(u, y, v);
+    const group = model.group, origin = group.position.clone();
+    group.visible = false;
+    motions.push({ update(t, power) {
+      group.visible = power > 0;
+      if (group.visible) {
+        group.position.copy(origin);
+        animate(group, t, power);
+      }
+    } });
+    return model;
+  }
   const { ink, cast, steel, bright, amber, red, green } = MACHINE_METAL;
   const half = Math.PI / 2;
 
@@ -111,7 +138,8 @@ function machineModelParts(kit, x, z, accent, scale = 1, material = new THREE.Me
     }
   }
 
-  return { box, tube, taper, ball, ring, sign, link, bolts, vents, control, table, conveyor, hazard, section, accent, half };
+  return { box, tube, taper, ball, ring, sign, link, bolts, vents, control, table, conveyor, hazard,
+    section, motion, process, motions, accent, half };
 }
 
 function buildRewardMachine(kit, key, name, x, z, accent) {
@@ -133,4 +161,5 @@ function buildRewardMachine(kit, key, name, x, z, accent) {
       '#d7e9ef', '#19232b', side < 0 ? Math.PI : 0);
   }
   models[key](model);
+  return model.motions;
 }

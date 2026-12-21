@@ -31,8 +31,12 @@
 }
 
 #lathe-dialog::backdrop {
-  background: #030509ad;
-  backdrop-filter: blur(5px);
+  background: #03050924;
+  backdrop-filter: none;
+}
+#lathe-dialog { margin: auto 2vw auto auto; width: min(43vw, 465px); padding: clamp(16px, 2vw, 32px); }
+@media (max-aspect-ratio: 11/10) {
+  #lathe-dialog { margin: auto auto 2vh; width: min(94vw, 465px); max-height: 48vh; }
 }
 
 #lathe-dialog .title { letter-spacing: .12em; }

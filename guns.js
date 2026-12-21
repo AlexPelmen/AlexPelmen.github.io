@@ -99,7 +99,7 @@ function buildGun() {
 }
 
 function applyGunVisual() {
-  for (let i = 0; i < guns.length; i++) guns[i].visible = i === weaponIdx && weaponAvailable(i) && state !== 'menu';
+  for (let i = 0; i < guns.length; i++) guns[i].visible = i === weaponIdx && weaponAvailable(i) && state !== 'menu' && state !== 'machining';
   const gun = guns[weaponIdx];
   gun.position.copy(GUN_POS);
   gun.rotation.set(0, 0, 0);

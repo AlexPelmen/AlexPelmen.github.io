@@ -7,13 +7,13 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="performanceHud.css">
   <link rel="stylesheet" href="escape.css">
-  <link rel="stylesheet" href="tutorial.css">
-  <link rel="stylesheet" href="rewards.css">
+  <link rel="stylesheet" href="tutorial.css?v=workshop-5">
+  <link rel="stylesheet" href="rewards.css?v=workshop-5">
   <link rel="stylesheet" href="pauseAudio.css">
+  <link rel="stylesheet" href="meshDebug.css">
 </head>
 <body>
   <div id="game-container"></div>
-
   <!-- ================= HUD ================= -->
   <div id="hud">
     <div id="crosshair">
@@ -23,14 +23,12 @@
       <div class="ch-line ch-right"></div>
       <div class="ch-dot"></div>
     </div>
-
     <div id="hitmarker" class="hidden">
       <div class="hm hm-1"></div>
       <div class="hm hm-2"></div>
       <div class="hm hm-3"></div>
       <div class="hm hm-4"></div>
     </div>
-
     <div id="hud-top">
       <div class="hud-block">
         <div class="hud-label">СЧЁТ</div>
@@ -46,7 +44,6 @@
         <div id="enemies-value">0</div>
       </div>
     </div>
-
     <div id="mission" hidden>
       <div id="location"><b id="level"></b><span id="shop"></span></div>
       <div id="route"><b id="arrow">↑</b><span id="objective"></span><strong id="countdown"></strong></div>
@@ -95,7 +92,6 @@
       </div>
     </div>
   </div>
-
   <!-- ================= стартовый экран ================= -->
   <div id="start-screen">
     <div class="panel">
@@ -124,10 +120,9 @@
       </label>
       <button id="start-btn" class="btn" disabled>ПОБЕГ С ЗАВОДА</button>
       <button id="arena-btn" class="secondary">Бесконечная арена</button>
-      <p class="hint">Клик захватит курсор. · <a href="machine-stand.html" target="_blank" rel="noopener" style="color:var(--neon-cyan)">Стенд станков</a></p>
+      <p class="hint">Клик захватит курсор. · <a href="machine-stand.html" target="_blank" rel="noopener" style="color:var(--neon-cyan)">Тестовая комната станков</a></p>
     </div>
   </div>
-
   <!-- ================= пауза ================= -->
   <div id="pause-screen" class="hidden">
     <div class="panel">
@@ -149,7 +144,6 @@
       <p class="hint" id="pause-hint">Esc — снова пауза</p>
     </div>
   </div>
-
   <dialog id="reward" aria-labelledby="reward-title">
     <h2 id="reward-title"></h2>
     <p id="reward-info"></p>
@@ -163,7 +157,6 @@
     <button class="btn" type="button" data-weapon="2">Выточить снайперскую винтовку</button>
     <button class="secondary" type="button" autofocus>Закрыть</button>
   </dialog>
-
   <!-- ================= конец игры ================= -->
   <div id="gameover-screen" class="hidden">
     <div class="panel">
@@ -181,7 +174,7 @@
   </div>
   <script src="three-r128.min.js"></script>
   <script src="config.js"></script>
-  <script src="state.js"></script>
+  <script src="state.js?v=workshop-5"></script>
   <script src="resources.js"></script>
   <script src="reloadAudio.js"></script>
   <script src="soundBank.js"></script>
@@ -193,11 +186,11 @@
   <script src="arenaPaint.js"></script>
   <script src="scene.js"></script>
   <script src="gunModels.js"></script>
-  <script src="guns.js"></script>
-  <script src="glove.js"></script>
-  <script src="handModel.js"></script>
+  <script src="guns.js?v=workshop-5"></script>
+  <script src="glove.js?v=workshop-5"></script>
+  <script src="handModel.js?v=workshop-5"></script>
   <script src="phone.js"></script>
-  <script src="effects.js"></script>
+  <script src="effects.js?v=workshop-5"></script>
   <script src="hud.js"></script>
   <script src="performanceHud.js"></script>
   <script src="armorPaint.js"></script>
@@ -219,32 +212,38 @@
   <script src="waves.js"></script>
   <script src="combat.js"></script>
   <script src="player.js"></script>
-  <script src="workshops.js"></script>
+  <script src="workshops.js?v=workshop-5"></script>
   <script src="factorySigns.js"></script>
-  <script src="factoryKit.js"></script>
+  <script src="factoryKit.js?v=workshop-5"></script>
   <script src="factoryRooms.js"></script>
   <script src="restRobots.js"></script>
   <script src="machineScenery.js"></script>
   <script src="machinery.js"></script>
-  <script src="lathe.js"></script>
+  <script src="lathe.js?v=workshop-5"></script>
   <script src="factoryDoors.js"></script>
   <script src="tutorial.js"></script>
-  <script src="armory.js"></script>
-  <script src="latheOperation.js"></script>
+  <script src="armory.js?v=workshop-5"></script>
+  <script src="machineCamera.js?v=workshop-5"></script>
+  <script src="latheOperation.js?v=workshop-5"></script>
   <script src="foremen.js"></script>
-  <script src="mission.js"></script>
+  <script src="mission.js?v=workshop-5"></script>
   <script src="escape.js"></script>
   <script src="modifiers.js"></script>
   <script src="rewardSettings.js"></script>
-  <script src="rewardDialog.js"></script>
-  <script src="machineModelParts.js"></script>
-  <script src="machineWorkshopModels.js"></script>
-  <script src="machineUtilityModels.js"></script>
-  <script src="machineLaboratoryModels.js"></script>
-  <script src="stations.js"></script>
+  <script src="rewardDialog.js?v=workshop-5"></script>
+  <script src="machineModelParts.js?v=workshop-5"></script>
+  <script src="machineWorkshopModels.js?v=workshop-5"></script>
+  <script src="machineUtilityModels.js?v=workshop-5"></script>
+  <script src="machineLaboratoryModels.js?v=workshop-5"></script>
+  <script src="stations.js?v=workshop-5"></script>
+  <script src="stationOperation.js?v=workshop-6"></script>
   <script src="robotEffects.js"></script>
   <script src="deathScene.js"></script>
   <script src="shotEffects.js"></script>
-  <script src="game.js"></script>
+  <script src="meshGlbTextures.js"></script>
+  <script src="meshGlb.js"></script>
+  <script src="meshDebugPreview.js"></script>
+  <script src="game.js?v=workshop-5"></script>
+  <script src="meshDebug.js"></script>
 </body>
 </html>

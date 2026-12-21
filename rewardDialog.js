@@ -67,14 +67,14 @@ function showReward(title, info, card) {
 function closeReward(lock = true) {
   if (!rewardDialog.open) return;
   rewardDialog.close();
-  if (lock && state === 'playing') requestLock();
+  if (lock && (state === 'playing' || state === 'machining')) requestLock();
 }
 
 function rewardButton(label, fn, secondary = false) {
   const button = rewardText(rewardActions, 'button', label);
   if (secondary) button.className = 'outline';
   button.onclick = () => {
-    if (!rewardDialog.open || !button.isConnected || state !== 'playing') return;
+    if (!rewardDialog.open || !button.isConnected || !['playing', 'machining'].includes(state)) return;
     fn();
   };
   if (!secondary && rewardActions.firstChild === button) button.focus({ preventScroll: true, focusVisible: false });
@@ -146,7 +146,7 @@ function specialMachine(station, consume) {
     rewardButton(action === 'start_trial' ? 'Начать' : card.name,
       () => acceptReward(card, 'effect', consume));
   }
-  if (action === 'remove_negative_item' || action === 'start_trial') {
+  if (action === 'remove_negative_item' || action === 'remove_weapon' || action === 'start_trial') {
     rewardButton('Отмена', () => closeReward(), true);
   }
 }

@@ -1,0 +1,43 @@
+#mesh-debug {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(94vw, 1050px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 18px;
+  color: #dfe8ff;
+  background: #101923;
+  border: 1px solid #3b6575;
+  border-radius: 6px;
+  font: 14px "Segoe UI", Arial, sans-serif;
+}
+#mesh-debug::backdrop { background: #02060bcc; }
+#mesh-debug header { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 0 0 16px; }
+#mesh-debug h2 { font-size: 19px; margin: 0; color: #55e8d8; }
+#mesh-debug .mesh-debug-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+#mesh-debug .mesh-debug-list, #mesh-debug .mesh-debug-model { display: grid; gap: 9px; align-content: start; min-width: 0; }
+#mesh-debug input, #mesh-debug select, #mesh-debug button, .mesh-debug-open {
+  color: #dfe8ff;
+  background: #192631;
+  border: 1px solid #3b6575;
+  border-radius: 4px;
+  font: inherit;
+  padding: 8px;
+}
+#mesh-debug input { width: 100%; }
+#mesh-debug select { width: 100%; min-height: 360px; }
+#mesh-debug option { padding: 5px 3px; }
+#mesh-debug button, .mesh-debug-open { cursor: pointer; }
+#mesh-debug button:hover, .mesh-debug-open:hover { border-color: #55e8d8; }
+#mesh-debug button:disabled { opacity: .5; cursor: default; }
+#mesh-debug canvas { display: block; width: 100%; height: 300px; border: 1px solid #2c4354; cursor: grab; touch-action: none; }
+#mesh-debug canvas:active { cursor: grabbing; }
+#mesh-debug p { margin: 0; min-height: 1.3em; color: #b7cbd4; overflow-wrap: anywhere; }
+#mesh-debug [data-export] { background: #22515a; color: #efffff; font-weight: 600; }
+.mesh-debug-open { margin-top: 8px; }
+@media (max-width: 690px) {
+  #mesh-debug .mesh-debug-body { grid-template-columns: 1fr; }
+  #mesh-debug select { min-height: 160px; max-height: 200px; }
+  #mesh-debug canvas { height: 200px; }
+}

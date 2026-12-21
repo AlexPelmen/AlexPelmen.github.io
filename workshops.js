@@ -157,5 +157,22 @@ function factoryNavigation() {
     const length = Math.hypot(step.x - p.x, step.z - p.z) || 1;
     return [(step.x - p.x) / length, (step.z - p.z) / length];
   }
-  return { spawn, steer };
+
+  function route(from, target, radius) {
+    if (visible(from, target, radius)) return [from, target];
+    const goal = nearest(target, radius);
+    const routes = field(target, radius);
+    let node = nearest(from, radius);
+    if (!routes[node.id]) return null;
+    const points = [from];
+    while (node !== goal) {
+      let next = routes[node.id];
+      while (next !== goal && visible(points.at(-1), routes[next.id], radius)) next = routes[next.id];
+      points.push({ x: next.x, y: 0, z: next.z });
+      node = next;
+    }
+    points.push(target);
+    return points;
+  }
+  return { spawn, steer, route };
 }

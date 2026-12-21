@@ -20,31 +20,29 @@ function weaponAvailable(index) {
 }
 
 function latheInReach() {
-  const control = factory?.floor?.lathe?.control;
-  return craftedWeapon === null && !!control && withinReach(control, 2.4);
+  const lathe = factory?.floor?.lathe;
+  if (craftedWeapon !== null || !lathe) return false;
+  if (!lathe.bounds) return withinReach(lathe.control, 7.2);
+  const { min, max } = lathe.bounds;
+  const x = clamp(player.x, min.x, max.x), z = clamp(player.z, min.z, max.z);
+  const dx = player.x - x, dz = player.z - z;
+  const distance = Math.hypot(dx, dz);
+  if (distance > 7.2) return false;
+  // Луч заканчивается перед ближайшей гранью, чтобы корпус станка не перекрывал доступ к самому себе.
+  const gap = Math.min(.04, distance) / (distance || 1);
+  return withinReach(tmpV3.set(x + dx * gap, lathe.control.y, z + dz * gap), 7.2);
 }
 
 function tryOpenLathe() {
   if (dashT > 0 || !latheInReach()) return false;
-  state = 'crafting';
-  firing = false;
-  for (const key in keys) keys[key] = false;
-  RobotAudio.stop();
-  RoomAudio.stop();
-  latheDialog.showModal();
-  if (document.pointerLockElement) document.exitPointerLock();
+  startLatheOperation();
   return true;
 }
 
 function closeLathe() {
   latheDialog.close();
-  returnFromLathe();
-  if (state === 'paused') requestLock();
-}
-
-function returnFromLathe() {
-  state = 'playing';
-  if (document.pointerLockElement !== container) pauseGame(false);
+  cancelLatheOperation();
+  if (document.pointerLockElement !== container) requestLock();
 }
 
 function receiveLatheWeapon(index) {
@@ -53,7 +51,6 @@ function receiveLatheWeapon(index) {
   mags[index] = weapon.mag;
   reserves[index] = reserveCapacity(weapon);
   switchWeapon(index);
-  returnFromLathe();
 }
 
 latheDialog.addEventListener('cancel', event => {
@@ -63,7 +60,34 @@ latheDialog.addEventListener('cancel', event => {
 
 latheDialog.addEventListener('click', event => {
   const button = event.target.closest('button');
-  if (!button || state !== 'crafting') return;
-  if (button.dataset.weapon !== undefined) return startLatheOperation(Number(button.dataset.weapon));
+  if (!button || state !== 'machining' || !latheDialog.open) return;
+  if (button.dataset.weapon !== undefined) return startLatheCut(Number(button.dataset.weapon));
   closeLathe();
 });
+
+function beginMachineView() {
+  state = 'machining';
+  firing = false;
+  for (const key in keys) keys[key] = false;
+  RobotAudio.stop();
+  RoomAudio.stop();
+  guns[weaponIdx].visible = false;
+  document.getElementById('crosshair').hidden = true;
+  missionUI.use.textContent = '';
+  if (factory.floor.tutorial) tutorialPanel.hidden = true;
+  return { position: camera.position.clone(), rotation: camera.quaternion.clone(), fov: camera.fov };
+}
+
+function endMachineView() {
+  gripHand.visible = false;
+  document.getElementById('crosshair').hidden = false;
+  state = 'playing';
+  if (document.pointerLockElement !== container) pauseGame(false);
+  applyGunVisual();
+  updateMission(factory.floor);
+}
+
+function onLatheChoice(floor) {
+  endTutorial(floor);
+  if (document.pointerLockElement !== container) requestLock();
+}

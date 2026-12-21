@@ -52,3 +52,36 @@ button { font: inherit; color: inherit; background: #192631; border: 1px solid #
   #reference { bottom: 57px; left: 14px; right: auto; }
   #view-hint { left: 14px; bottom: 14px; }
 }
+
+@media (max-height: 800px) {
+  aside { padding-top: 12px; }
+  nav { gap: 1px; }
+  .machine-item { padding-block: 4px; }
+}
+#run-preview, #options button {
+  width: 100%; padding: 11px 12px; border: 0; border-radius: 5px;
+  font-weight: 700; background: var(--accent); color: #0c202a;
+}
+#run-preview:hover, #options button:hover { background: #adfff1; }
+kbd { float: right; border: 1px solid #18514b; padding: 1px 5px; border-radius: 3px; }
+#slow { display: flex; align-items: center; gap: 5px; margin: 10px 0 20px; font-size: 13px; }
+input { accent-color: var(--accent); }
+#phase { display: none; }
+#stage.active { position: fixed; inset: 0; z-index: 4; }
+#stage.active > div { display: none; }
+#stage.active #phase {
+  display: block; position: absolute; top: 16px; left: 16px;
+  padding: 8px 14px; background: #101923dd; color: var(--accent); border-radius: 4px;
+}
+#preview-choice {
+  margin: auto 3vw auto auto; width: min(43vw, 430px); padding: 24px;
+  border: 1px solid var(--accent); background: #101923f5; color: #eaf5ff; border-radius: 8px;
+}
+#preview-choice::backdrop { background: #02040b24; }
+#preview-choice h2 { margin: 12px 0; }
+#preview-choice p { color: #a7bdc8; font-size: 14px; }
+#options { display: grid; gap: 10px; }
+#close-preview { width: 100%; padding: 10px; margin-top: 12px; border-radius: 4px; }
+@media (max-aspect-ratio: 11/10) {
+  #preview-choice { margin: auto auto 2vh; width: 94vw; max-height: 48vh; }
+}

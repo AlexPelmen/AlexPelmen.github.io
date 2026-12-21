@@ -17,27 +17,39 @@ function factoryKit() {
   const lit = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
   const pose = new THREE.Object3D();
-  function part(shape, color, x, y, z, w, h, d, glow = false, rx = 0, ry = 0, rz = 0) {
-    const key = shape + (glow.uuid || glow);
-    if (!batches.has(key)) batches.set(key, { shape, glow, items: [] });
+  function part(group, shape, color, x, y, z, w, h, d, glow = false, rx = 0, ry = 0, rz = 0) {
+    const key = group.id + ':' + shape + (glow.uuid || glow);
+    if (!batches.has(key)) batches.set(key, { group, shape, glow, items: [] });
     pose.position.set(x, y, z);
+    if (group !== root) pose.position.sub(group.position);
     pose.scale.set(w, h, d);
     pose.rotation.set(rx, ry, rz);
     pose.updateMatrix();
     batches.get(key).items.push({ matrix: pose.matrix.clone(), color: new THREE.Color(color) });
   }
   function finish() {
-    for (const { shape, glow, items } of batches.values()) {
+    for (const { group, shape, glow, items } of batches.values()) {
       const material = glow.isMaterial ? glow : (glow ? lit : solid);
       const mesh = new THREE.InstancedMesh(shapes[shape], material, items.length);
       items.forEach((item, i) => {
         mesh.setMatrixAt(i, item.matrix);
         mesh.setColorAt(i, item.color);
       });
-      root.add(mesh);
+      group.add(mesh);
     }
     batches.clear();
     root.updateMatrixWorld(true);
+  }
+
+  function groupParts(group) {
+    return Object.fromEntries(Object.keys(shapes).map(shape => [shape, part.bind(null, group, shape)]));
+  }
+
+  function movingGroup(x, y, z) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    root.add(group);
+    return { ...groupParts(group), group };
   }
 
   function collider(x, z, w, d, h = 9, wall = true) {
@@ -93,10 +105,8 @@ function factoryKit() {
     resources.forEach(resource => resource.dispose());
   }
   return {
-    root, collider, sign, finish, dispose,
-    box: part.bind(null, 'box'), tube: part.bind(null, 'tube'), ball: part.bind(null, 'ball'),
-    taper: part.bind(null, 'taper'), ring: part.bind(null, 'ring'),
-    smoothBall: (color, x, y, z, w, h, d) => part('ball', color, x, y, z, w, h, d, smooth),
+    root, collider, sign, finish, dispose, movingGroup, ...groupParts(root),
+    smoothBall: (color, x, y, z, w, h, d) => part(root, 'ball', color, x, y, z, w, h, d, smooth),
   };
 }
 

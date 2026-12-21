@@ -2,13 +2,13 @@
 
 function electronicsModel(model) {
   electronicsDesk(model.section(-.90, 0, 1.16));
-  electronicsDesk(model.section(.90, 0, 1.16));
+  electronicsDesk(model.section(.90, 0, 1.16), true);
   const { box, accent } = model;
   box(MACHINE_METAL.steel, 0, 1.16, 0, 3.43, .06, 1.25);
   box(accent, 0, 1.10, .63, 3.35, .034, .024);
 }
 
-function electronicsDesk({ box, tube, ring, link, table, vents, accent, half }) {
+function electronicsDesk({ box, tube, ring, link, table, vents, motion, sign, motions, accent, half }, active = false) {
   const { ink, cast, steel, bright, green } = MACHINE_METAL;
   table(1.04);
   box(ink, .42, .76, -.03, .47, .55, .81);
@@ -28,7 +28,23 @@ function electronicsDesk({ box, tube, ring, link, table, vents, accent, half }) 
     box(i === 0 ? accent : 0x4abad2, -.51 + (.27 + .05 * (i % 3)) / 2,
       1.91 - i * .058, -.077, .27 + .05 * (i % 3), .018, .008, true);
   }
-  for (let i = 0; i < 8; i++) box(green, .02 + i * .044, 1.57 + (i % 4) * .024, -.077, .032, .05 + (i % 4) * .048, .008, true);
+  for (let i = 0; i < 8; i++) {
+    const x = .02 + i * .044;
+    const meter = active ? motion(x, 1.545, -.077, 'scale', 'y', .8, 3 + i * .65) : { box };
+    meter.box(green, x, 1.57 + (i % 4) * .024, -.077, .032, .05 + (i % 4) * .048, .008, true);
+  }
+  if (active) {
+    const screen = sign(['НЯШМАШ'], -.10, 1.75, -.067, .88, .43, '#67ffdf', '#071828');
+    screen.visible = false;
+    let frame = -1;
+    motions.push({ update(t, power) {
+      screen.visible = power > .1;
+      const next = Math.floor(t * 24);
+      if (!screen.visible || next === frame) return;
+      frame = next;
+      drawFactoryLogo(screen.material.map, t);
+    } });
+  }
   box(ink, -.18, 1.15, .29, .72, .055, .34);
   for (let row = 0; row < 4; row++) for (let i = 0; i < 12; i++) {
     box(steel, -.48 + i * .053, 1.183, .175 + row * .064, .044, .017, .051);
@@ -43,7 +59,35 @@ function electronicsDesk({ box, tube, ring, link, table, vents, accent, half }) 
   vents(-.38, .79, .37, .35, 4);
 }
 
-function testingModel({ box, tube, ring, bolts, table, control, link, accent, half }) {
+function drawFactoryLogo(map, t) {
+  const canvas = map.image;
+  const g = canvas.getContext?.('2d');
+  if (!g) return;
+  const { width: w, height: h } = canvas;
+  g.fillStyle = '#061629';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#113448';
+  for (let x = t * 38 % 48; x < w; x += 48) g.fillRect(x, 0, 2, h);
+  for (let y = 0; y < h; y += 48) g.fillRect(0, y, w, 2);
+  g.textAlign = 'center';
+  g.font = 'bold 154px Arial';
+  g.fillStyle = '#127596';
+  g.fillText('НЯШМАШ', w/2 + 5, 310);
+  g.fillStyle = '#9bfff1';
+  g.fillText('НЯШМАШ', w/2, 302);
+  for (let i = 0; i < 21; i++) {
+    g.fillStyle = i === Math.floor(t*10)%21 ? '#ffbe50' : '#2ae7d1';
+    const bar = 36 + 26 * Math.sin(t * 5 - i * .65);
+    g.fillRect(w/2 - 206 + i*20, 150 - bar, 12, bar);
+  }
+  g.fillStyle = '#16cbb9';
+  g.fillRect(160, 370, (w-320) * (t*.35 % 1), 8);
+  g.fillStyle = '#76ffed19';
+  g.fillRect(0, t * 180 % h, w, 26);
+  map.needsUpdate = true;
+}
+
+function testingModel({ box, tube, ring, bolts, table, control, link, motion, process, accent, half }) {
   const { ink, cast, steel, bright, amber } = MACHINE_METAL;
   table(1.06, 4.46, 2.24);
   box(cast, -1.35, 1.63, -.32, 1.38, 1.05, 1.02);
@@ -65,9 +109,19 @@ function testingModel({ box, tube, ring, bolts, table, control, link, accent, ha
   }
   box(cast, .87, 3.17, -.72, 2.17, .22, .40);
   box(steel, .87, 3.03, -.20, .48, .19, 1.22);
-  tube(ink, .87, 2.86, .08, .47, .22, .47);
-  tube(amber, .87, 2.73, .08, .31, .035, .31, true);
-  link(accent, [.87, 2.71, .08], [.87, 1.51, .08], .035);
+  const probe = motion(.87, 2.86, .08, 'position', 'y', -.20, 3.2);
+  probe.tube(ink, .87, 2.86, .08, .47, .22, .47);
+  probe.tube(amber, .87, 2.73, .08, .31, .035, .31, true);
+  const beam = process(.87, 1.57, .08, (g,t) => {
+    const height = 1.14 - .10 * (1 - Math.cos(t * 3.2));
+    const shift = .22 * Math.sin(t * 3.2);
+    g.position.x += shift;
+    g.scale.y = Math.hypot(height, shift) / 1.14;
+    g.rotation.z = Math.atan(shift / height);
+  });
+  beam.tube(0x6bfff1, .87, 2.14, .08, .022, 1.14, .022, true);
+  const line = motion(.87, 1.58, .08, 'position', 'x', .22, t => Math.sin(t * 3.2));
+  line.box(0x6bfff1, .87, 1.58, .08, .027, .02, .50, true);
   box(bright, .87, 1.46, .08, .50, .22, .55);
   tube(cast, 1.84, 1.24, .81, .30, .19, .30);
   tube(accent, 1.84, 1.35, .81, .22, .045, .22, true);
@@ -82,7 +136,7 @@ function chemicalModel(model) {
   box(accent, 0, 1.77, -.69, 3.23, .035, .04, true);
 }
 
-function chemicalBench({ box, tube, taper, ball, ring, link, accent, half }, second = false) {
+function chemicalBench({ box, tube, taper, ball, ring, link, motion, process, accent, half }, second = false) {
   const { ink, cast, steel, bright, amber } = MACHINE_METAL;
   const glass = new THREE.MeshPhongMaterial({
     color: 0xffffff, transparent: true, opacity: .30, depthWrite: false, shininess: 85,
@@ -106,18 +160,28 @@ function chemicalBench({ box, tube, taper, ball, ring, link, accent, half }, sec
     taper(tint, x, 1.24, z, .305, .15, .305, true);
     tube(0xcfedf5, x, 1.54, z, .12, .20, .12, glass);
     ring(steel, x, 1.65, z, .15, .15, .10, false, half);
+    if (second) for (let i = 0; i < 4; i++) {
+      const bubble = process(x, 1.30, z, (g,t) => {
+        const rise = (t * .93 + i * .25) % 1;
+        g.position.y += rise * .28;
+        g.scale.setScalar(1 - rise * .65);
+      });
+      bubble.ball(0xffffff, x + .036*Math.cos(i*2), 1.30, z, .031,.031,.031, true);
+    }
   }
   tube(cast, .54, 1.15, .28, .27, .08, .27);
   tube(steel, .54, 1.33, .28, .09, .31, .09);
   ball(amber, .54, 1.49, .28, .07, .13, .07, true);
   tube(steel, .68, 1.65, -.42, .055, 1.0, .055);
-  link(steel, [.68, 2.06, -.42], [.41, 2.06, -.24], .055);
-  tube(accent, .41, 1.93, -.24, .085, .27, .085, true);
+  link(steel, [.68, 2.06, -.42], [.46, 2.06, -.24], .055);
+  tube(accent, .46, 1.93, -.24, .085, .27, .085, true);
+  if (second) motion(.46, 1.78, -.24, 'position', 'y', -.43, t => (t * 1.6 % 1) ** 2)
+    .ball(0x84faff, .46, 1.78, -.24, .04,.064,.04, true);
   box(ink, -.04, 1.14, -.42, .20, .035, .15);
 }
 
 function maintenanceModel(model) {
-  const { box, tube, ring, link, control, accent, half } = model;
+  const { box, tube, ring, link, control, motion, accent, half } = model;
   const { ink, cast, steel, bright, amber } = MACHINE_METAL;
   model.section(-1.01, .27).conveyor(1.29, 4.63, 2.17);
   repairWorkbench(model.section(2.27, .05, 1.34));
@@ -129,10 +193,11 @@ function maintenanceModel(model) {
   box(steel, -1.01, 3.33, -.77, 3.35, .13, .21);
   box(bright, -1.01, 3.27, -.64, 3.12, .045, .08, true);
   box(cast, -1.03, 3.36, -.31, .72, .41, 1.31);
-  tube(steel, -1.03, 2.75, .11, .31, .98, .31);
-  tube(accent, -1.03, 2.31, .11, .38, .12, .38, true);
-  box(ink, -1.03, 2.21, .11, .81, .18, .62);
-  for (const s of [-1, 1]) box(steel, -1.03 + s * .32, 2.04, .11, .13, .26, .23);
+  const head = motion(-1.03, 2.21, .11, 'position', 'y', -.14, 4);
+  head.tube(steel, -1.03, 2.75, .11, .31, .98, .31);
+  head.tube(accent, -1.03, 2.31, .11, .38, .12, .38, true);
+  head.box(ink, -1.03, 2.21, .11, .81, .18, .62);
+  for (const s of [-1, 1]) head.box(steel, -1.03 + s * .32, 2.17, .11, .13, .09, .23);
   box(cast, -1.03, 1.64, .27, 1.29, .42, .82);
   box(steel, -1.03, 1.92, .27, .97, .15, .67);
   for (const x of [-1.62, -.44]) {

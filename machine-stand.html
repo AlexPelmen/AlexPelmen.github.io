@@ -3,16 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Стенд станков — НЯШМАШ</title>
-  <link rel="stylesheet" href="machineStand.css">
+  <title>Тестовая комната станков — НЯШМАШ</title>
+  <link rel="stylesheet" href="machineStand.css?v=workshop-5">
+  <link rel="stylesheet" href="meshDebug.css">
 </head>
 <body>
   <header>
-    <div><span class="brand">НЯШМАШ</span><h1>Стенд оборудования</h1></div>
+    <div><span class="brand">НЯШМАШ</span><h1>Тестовая комната станков</h1></div>
     <a href="index.html">Вернуться в игру ↗</a>
   </header>
   <main>
     <aside>
+      <button id="run-preview" type="button">▶ Запустить <kbd>E</kbd></button>
+      <label id="slow"><input type="checkbox" id="slow-motion"> Замедлить в 4 раза</label>
       <h2>Оборудование</h2>
       <nav id="machine-list" aria-label="Список станков"></nav>
     </aside>
@@ -27,20 +30,40 @@
       </div>
       <div id="view-hint">Перетаскивание — поворот · Колесо — приближение</div>
       <div id="reference">Высота глаз Артёма — 1,70 м · Сетка пола — 1 м · Потолок — 8 м</div>
+      <div id="phase" aria-live="polite"></div>
       <div id="stand-crosshair" hidden></div>
     </section>
   </main>
+  <dialog id="preview-choice" aria-labelledby="preview-title">
+    <span class="brand">НЯШМАШ</span>
+    <h2 id="preview-title"></h2>
+    <p>Тестовая комната · выбор не сохраняется</p>
+    <div id="options"></div>
+    <button id="close-preview" type="button">Закрыть · Esc</button>
+  </dialog>
   <script src="three-r128.min.js"></script>
   <script src="config.js"></script>
   <script src="workshops.js"></script>
   <script src="rewardSettings.js"></script>
   <script src="factorySigns.js"></script>
-  <script src="factoryKit.js"></script>
-  <script src="machineModelParts.js"></script>
-  <script src="machineWorkshopModels.js"></script>
-  <script src="machineUtilityModels.js"></script>
-  <script src="machineLaboratoryModels.js"></script>
-  <script src="lathe.js"></script>
-  <script src="machineStand.js"></script>
+  <script src="factoryKit.js?v=workshop-5"></script>
+  <script src="machineModelParts.js?v=workshop-5"></script>
+  <script src="machineWorkshopModels.js?v=workshop-5"></script>
+  <script src="machineUtilityModels.js?v=workshop-5"></script>
+  <script src="machineLaboratoryModels.js?v=workshop-5"></script>
+  <script src="lathe.js?v=workshop-5"></script>
+  <script src="glove.js?v=workshop-5"></script>
+  <script src="handModel.js?v=workshop-5"></script>
+  <script src="gunModels.js"></script>
+  <script src="effects.js?v=workshop-5"></script>
+  <script src="machineCamera.js?v=workshop-5"></script>
+  <script src="latheOperation.js?v=workshop-5"></script>
+  <script src="stationOperation.js?v=workshop-6"></script>
+  <script src="meshGlbTextures.js"></script>
+  <script src="meshGlb.js"></script>
+  <script src="meshDebugPreview.js"></script>
+  <script src="machineStand.js?v=workshop-5"></script>
+  <script src="machinePreview.js?v=workshop-5"></script>
+  <script src="meshDebug.js"></script>
 </body>
 </html>

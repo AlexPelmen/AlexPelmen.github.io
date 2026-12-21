@@ -33,7 +33,7 @@ function makeLeftHand(withPhone) {
     }
   }
 
-  addGlove(pos, colors, withPhone);
+  addGlove(pos, colors, withPhone, plate);
 
   if (withPhone) {
     plate(0x160f22,0,0,-10, 230,392,49,32,0,6);

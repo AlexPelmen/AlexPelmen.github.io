@@ -25,6 +25,18 @@
   scrollbar-color: #127783 #050c14;
 }
 #reward::backdrop { background: #02040bc9; backdrop-filter: blur(9px); }
+#reward.machine-work {
+  margin: auto 2vw auto auto;
+  width: min(45vw, 630px);
+  padding: clamp(16px, 2vw, 32px);
+  font-size: clamp(15px, 1.4vw, 21px);
+}
+#reward.machine-work::backdrop { background: #02040b24; backdrop-filter: none; }
+#reward.machine-work #reward-actions { gap: .6em; }
+#reward.machine-work button { font-size: 1em; overflow-wrap: anywhere; }
+@media (max-aspect-ratio: 11/10) {
+  #reward.machine-work { margin: auto auto 2vh; width: min(94vw, 630px); max-height: 48vh; }
+}
 #reward h2, #reward h3, #reward button {
   text-transform: uppercase;
   letter-spacing: .085em;

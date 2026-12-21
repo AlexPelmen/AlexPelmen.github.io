@@ -77,7 +77,7 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.target === progressionCheckbox || e.target.closest?.('#pause-audio') || rewardDialog.open || state === 'crafting' || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
+  if (e.target === progressionCheckbox || e.target.closest?.('#pause-audio') || rewardDialog.open || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) interact();
   if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
@@ -193,7 +193,10 @@ function frame(now) {
     updateParticles(dt);
     updateTracers(dt);
   }
-  if (state === 'machining') updateLatheOperation(dt, clockStep);
+  if (state === 'machining') {
+    if (latheOperation) updateLatheOperation(dt, clockStep);
+    else if (stationOperation) updateStationOperation(dt);
+  }
   updatePhone(dt);
   renderer.render(scene, camera);
   PerformanceHud.update(now, state === 'playing', renderer.info.render.calls);
