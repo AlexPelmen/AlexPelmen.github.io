@@ -119,7 +119,7 @@ function enterLift(f) {
   Snd.noise(.58, .22, 900, 110, 'lowpass');
 }
 
-function tickTransit(f, dt) {
+function tickTransit(f, dt, enemiesPrepared = true) {
   f.time += dt;
   if (f.phase === 'unseal') {
     f.exit.setOpen(f.time / 1.25);
@@ -142,6 +142,7 @@ function tickTransit(f, dt) {
     return;
   }
   if (rewardDialog.open) { f.time = Math.min(f.time, 1.65); return; }
+  if (!enemiesPrepared) f.time = Math.min(f.time, 1.65);
   if (!f.saved) {
     if (enabled('reset_ammo_on_room')) reserves.forEach((amount, index) => {
       if (amount !== Infinity) reserves[index] = 0;
@@ -158,14 +159,15 @@ function tickTransit(f, dt) {
 function updateEscape(dt) {
   const f = factory.floor;
   updateRewardStation(f, dt);
+  let enemiesPrepared = true;
   if (f.phase === 'office' || f.phase === 'opening' || f.phase === 'ride' || f.phase === 'arrival') {
-    prepareFactoryEnemies(f);
+    enemiesPrepared = prepareFactoryEnemies(f);
   }
-  if (f.phase === 'closing' || f.phase === 'ride' || factoryLocked()) tickTransit(f, dt);
+  if (f.phase === 'closing' || f.phase === 'ride' || factoryLocked()) tickTransit(f, dt, enemiesPrepared);
   else if (f.phase === 'opening') {
-    f.entry.setOpen(f.entry.open + dt * 2);
+    if (enemiesPrepared) f.entry.setOpen(f.entry.open + dt * 2);
     if (f.entry.open === 1) f.phase = 'arrival';
-  } else if (f.phase === 'arrival' && player.z < f.entry.z - .9) {
+  } else if (f.phase === 'arrival' && enemiesPrepared && player.z < f.entry.z - .9) {
     f.phase = 'search';
     f.entry.setOpen(0);
     if (f.number === 10) startTutorial(f);

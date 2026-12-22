@@ -37,6 +37,7 @@ function startGame() {
   if (mode === 'escape') beginEscape(retry);
   else {
     restoreArena();
+    prepareArenaEnemies();
     Music.start();
     startWave(1);
   }
@@ -77,7 +78,7 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.target === progressionCheckbox || e.target.closest?.('#pause-audio') || rewardDialog.open || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
+  if (e.target === progressionCheckbox || e.target.closest?.('#pause-audio, #pause-graphics') || rewardDialog.open || state === 'machining' || tutorialFocusBlocksInput(e.code)) return;
   keys[e.code] = true;
   if (e.code === 'KeyE' && !e.repeat) interact();
   if ((finisher || throwBack) && !['Escape', 'KeyM', 'KeyN'].includes(e.code)) return;
@@ -158,7 +159,7 @@ restartBtn.addEventListener('click', () => launch(mode));
 document.getElementById('menu-btn').addEventListener('click', returnToMenu);
 
 pauseScreen.addEventListener('click', e => {
-  if (state === 'paused' && !e.target.closest('#pause-audio')) requestLock();
+  if (state === 'paused' && !e.target.closest('#pause-audio, #pause-graphics')) requestLock();
 });
 
 function onResize() {
@@ -198,8 +199,9 @@ function frame(now) {
     else if (stationOperation) updateStationOperation(dt);
   }
   updatePhone(dt);
-  renderer.render(scene, camera);
-  PerformanceHud.update(now, state === 'playing', renderer.info.render.calls);
+  if (!guns[weaponIdx].visible) muzzleLight.intensity = 0;
+  const drawCalls = GraphicsSettings.render(now);
+  PerformanceHud.update(now, state === 'playing', drawCalls);
 }
 
 function updateCombat(dt, clockStep) {

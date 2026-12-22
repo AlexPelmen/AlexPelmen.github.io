@@ -125,3 +125,65 @@ function updateTracers(dt) {
     t.mesh.material.opacity = 0.9 * (t.life / TRACER_LIFE);
   }
 }
+
+let battleAssetsPrepared = false;
+
+function prepareBattleAssets() {
+  if (battleAssetsPrepared) return false;
+  const preview = createWarmupScene();
+  const view = new THREE.PerspectiveCamera(70, 1, .1, 20);
+  let index = 0;
+
+  function addModel(geometry, material, isSprite = false) {
+    const model = isSprite ? new THREE.Sprite(material) : new THREE.Mesh(geometry, material);
+    const x = (index % 6 - 2.5) * .85;
+    const y = (Math.floor(index / 6) - 2) * .85;
+    index++;
+    model.position.set(x, y, -6);
+    if (!isSprite) {
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+      const scale = .32 / Math.max(geometry.boundingSphere.radius, .001);
+      model.scale.setScalar(scale);
+      model.position.addScaledVector(geometry.boundingSphere.center, -scale);
+    } else model.scale.setScalar(.65);
+    model.frustumCulled = false;
+    preview.add(model);
+  }
+
+  for (const root of [...guns, phoneRig, gripHand]) {
+    root.traverse(object => {
+      if (object.isMesh || object.isSprite) addModel(object.geometry, object.material, object.isSprite);
+    });
+  }
+  addModel(tracerGeo, tracerMatBase);
+  addModel(null, BOSS_PROJECTILE.material, true);
+  addModel(null, CHASER_PROJECTILE.material, true);
+  addModel(waferGeometry, waferMaterial);
+  for (const material of scoopMaterials) addModel(scoopGeometry, material);
+
+  // Важно прогреть именно рабочий инстанс частиц, включая его буфер матриц и цветов.
+  const parent = sparkBatch?.parent;
+  const oldMatrix = new THREE.Matrix4();
+  const oldCount = sparkBatch?.count, oldVisible = sparkBatch?.visible;
+  if (sparkBatch) {
+    sparkBatch.getMatrixAt(0, oldMatrix);
+    sparkBatch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, -4));
+    sparkBatch.count = 1;
+    sparkBatch.visible = true;
+    sparkBatch.instanceMatrix.needsUpdate = true;
+    preview.add(sparkBatch);
+  } else addModel(partGeo, getPartMat(0xffffff));
+
+  try { renderWarmupScene(preview, view); }
+  finally {
+    if (sparkBatch) {
+      sparkBatch.setMatrixAt(0, oldMatrix);
+      sparkBatch.count = oldCount;
+      sparkBatch.visible = oldVisible;
+      sparkBatch.instanceMatrix.needsUpdate = true;
+      parent.add(sparkBatch);
+    }
+  }
+  battleAssetsPrepared = true;
+  return true;
+}

@@ -6,7 +6,7 @@ let state = 'menu'; // menu | playing | paused | machining | gameover
 
 // игрок
 let yaw = 0, pitch = 0;
-const player = { x: 0, y: 0, z: 10, vy: 0, onGround: true, airJumps: 0, kx: 0, kz: 0 };
+const player = { x: 0, y: 0, z: 10, vy: 0, onGround: true, airJumps: 0, kx: 0, kz: 0, isMoving: false };
 
 // бой
 let hp = CFG.maxHp;

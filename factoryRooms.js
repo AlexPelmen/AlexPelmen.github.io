@@ -1,11 +1,12 @@
 'use strict';
 
 function restFurniture(kit, index, x, z, w, d, seats) {
-  const { box, ball, smoothBall, tube, sign } = kit;
+  const { box, ball, smoothBall, plushBall, tube } = kit.soft;
+  const { sign } = kit;
   const pink = 0xff70ba, cream = 0xffd0db, ink = 0x401633;
-  function bear(cx, y, cz, s) {
+  function bear(cx, y, cz, s, dir = 1) {
     function plush(tint, u, v, t, r) {
-      smoothBall(tint, cx + u * s, y + v * s, cz + t * s, r * s, r * s, r * s);
+      plushBall(tint, cx + u * s, y + v * s, cz + dir * t * s, r * s, r * s, r * s);
     }
     plush(pink, 0, 1, 0, 2);
     plush(cream, 0, 1, .6, 1.07);
@@ -44,19 +45,12 @@ function restFurniture(kit, index, x, z, w, d, seats) {
     return 7;
   }
   const facing = z < 0 ? 1 : -1;
-  box(pink, x, .7, z, w, 1.4, d);
-  smoothBall(cream, x, 1.4, z, w * .85, 1.05, d * .85);
-  smoothBall(pink, x, 2.15, z - facing * 1.8, w, 4.2, 1.8);
+  makeRestSofa(kit, x, z, w, d, facing);
+  bear(x, 1.85, z, .57, facing);
   for (const side of [-1, 1]) {
-    smoothBall(pink, x + side * 2.52, 1.6, z, 1.28, 1.55, d);
-    smoothBall(cream, x + side, 4.45, z - facing * 1.78, .8, 2.22, .78);
-    smoothBall(pink, x + side, 4.45, z - facing * 1.6, .53, 1.93, .6);
-  }
-  bear(x, 1.85, z, .57);
-  for (const side of [-1, 1]) {
-    const sx = x + side * w * .26;
+    const sx = x + side * w * .18;
     seats.push({
-      x: sx, y: 1.73, z: z + facing * (d / 2 - .76),
+      x: sx, y: 1.90, z: z + facing * (d / 2 - .76),
       yaw: facing > 0 ? 0 : Math.PI,
       approach: { x: sx, y: 0, z: z + facing * (d / 2 + 1.07) },
     });

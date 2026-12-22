@@ -3,8 +3,7 @@
 let prepareEnemyBatches;
 const preparedEnemyColors = new Set();
 
-function prepareEnemyAssets(type, floor) {
-  const color = enemyColor(type, floor);
+function prepareEnemyAssets(type, floor, color = enemyColor(type, floor)) {
   if (preparedEnemyColors.has(color)) return;
   if (prepareEnemyBatches) {
     const rigs = [0, 1].map(variant => buildCreature(type, color, variant, 1));
@@ -24,6 +23,52 @@ function prepareEnemyAssets(type, floor) {
     renderer.initTexture(glow);
   }
   preparedEnemyColors.add(color);
+}
+
+function createWarmupScene() {
+  const preview = new THREE.Scene();
+  preview.fog = scene.fog;
+  scene.traverseVisible(object => {
+    if (object.isLight && object.layers.test(camera.layers)) preview.add(object.clone(false));
+  });
+  return preview;
+}
+
+function renderWarmupScene(preview, view) {
+  // Тот же framebuffer и MSAA, что в бою. Обычный кадр перерисует пробную сцену.
+  const previous = renderer.getRenderTarget();
+  renderer.setRenderTarget(null);
+  try { renderer.render(preview, view); }
+  finally { renderer.setRenderTarget(previous); }
+}
+
+function finishWorkshopWarmup(floor) {
+  if (floor.warmupComplete) return true;
+  const gl = renderer.getContext();
+  if (renderer.capabilities.isWebGL2) {
+    if (!floor.warmupFence) {
+      floor.warmupFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      if (floor.warmupFence) return false;
+    } else {
+      const status = gl.clientWaitSync(floor.warmupFence, 0, 0);
+      if (status === gl.TIMEOUT_EXPIRED) return false;
+      releaseWorkshopWarmup(floor);
+      if (status !== gl.WAIT_FAILED) {
+        floor.warmupComplete = true;
+        return true;
+      }
+    }
+  }
+  gl.finish();
+  floor.warmupComplete = true;
+  return true;
+}
+
+function releaseWorkshopWarmup(floor) {
+  if (!floor.warmupFence) return;
+  renderer.getContext().deleteSync(floor.warmupFence);
+  floor.warmupFence = null;
 }
 
 function initEnemyBatches() {
@@ -91,7 +136,7 @@ function initEnemyBatches() {
     batch.mesh = mesh;
   }
 
-  function getBatch(part, mirrored) {
+  function getBatch(part, mirrored, capacity = 16) {
     const { geometry, material } = part;
     const flashing = !material.emissiveMap && material.emissive.r > 0;
     const index = Number(mirrored) + 2 * Number(flashing);
@@ -102,11 +147,13 @@ function initEnemyBatches() {
     }
     if (!variants[index]) {
       const batch = { geometry, material: getMaterial(material, flashing), mirrored, mesh: null };
-      resizeBatch(batch, 16);
+      resizeBatch(batch, capacity);
       variants[index] = batch;
       batches.push(batch);
     }
-    return variants[index];
+    const batch = variants[index];
+    if (batch.mesh.instanceMatrix.count < capacity) resizeBatch(batch, capacity);
+    return batch;
   }
 
   function drawPart(part, mirrored) {
@@ -122,23 +169,22 @@ function initEnemyBatches() {
 
   prepareEnemyBatches = rigs => {
     const meshes = new Set();
-    for (const { group } of rigs) {
-      for (const { part, mirrored } of getParts(group)) {
-        meshes.add(getBatch(part, mirrored).mesh);
+    const capacity = FACTORY_LIMIT * 2;
+    for (const { group, mat, matDark } of rigs) {
+      const parts = getParts(group);
+      for (const { part, mirrored } of parts) {
+        meshes.add(getBatch(part, mirrored, capacity).mesh);
       }
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveIntensity = 1.5;
+      matDark.emissive.setHex(0xffffff);
+      matDark.emissiveIntensity = 1.2;
+      for (const { part, mirrored } of parts) meshes.add(getBatch(part, mirrored, capacity).mesh);
     }
 
-    // Первый проход загружает буферы и текстуры и готовит шейдеры боевых пакетов.
-    const preview = new THREE.Scene();
-    preview.fog = scene.fog;
-    scene.traverseVisible(object => {
-      if (object.isLight && object.layers.test(camera.layers)) preview.add(object.clone(false));
-    });
+    const preview = createWarmupScene();
     const view = new THREE.PerspectiveCamera();
     view.position.set(0, 1, 4);
-    const target = new THREE.WebGLRenderTarget(1, 1);
-    target.texture.encoding = renderer.outputEncoding;
-    const previous = renderer.getRenderTarget();
     const identity = new THREE.Matrix4();
     try {
       for (const mesh of meshes) {
@@ -146,12 +192,10 @@ function initEnemyBatches() {
         mesh.setMatrixAt(0, identity);
         mesh.count = 1;
         mesh.visible = true;
+        mesh.instanceMatrix.needsUpdate = true;
       }
-      renderer.setRenderTarget(target);
-      renderer.render(preview, view);
+      renderWarmupScene(preview, view);
     } finally {
-      renderer.setRenderTarget(previous);
-      target.dispose();
       for (const mesh of meshes) {
         mesh.count = 0;
         mesh.visible = false;

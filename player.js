@@ -93,6 +93,7 @@ function updatePlayer(dt) {
   if (keys['KeyD']) mx += 1;
   if (keys['KeyA']) mx -= 1;
   const moving = !finisher && !throwBack && (mx !== 0 || mz !== 0);
+  player.isMoving = moving;
   const speed = stat('speed', CFG.playerSpeed) * CFG.sprintMult * (factory?.floor.slow > 0 ? .45 : 1); // персонаж всегда бежит
 
   if (throwBack) {

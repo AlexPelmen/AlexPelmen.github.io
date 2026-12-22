@@ -30,11 +30,15 @@ const BOSS_PROJECTILE = {
   scale: 1, speed: 13, stopsAtCover: false,
 };
 
+function bossColor(inFactory) {
+  return inFactory ? 0xddddee : BOSS.color;
+}
+
 function spawnBoss(level) {
   const hp = BOSS.hp * (1 + (level - 1) * 0.5);
   const origin = factory ? factory.floor.nav.spawn(BOSS.radius) : { x: 0, z: -20 };
   // Общая светлая броня для окраски боссов без отдельного атласа на каждый цех.
-  const color = factory ? 0xddddee : BOSS.color;
+  const color = bossColor(factory);
   const rig = buildCreature('tank', color);
   const mesh = rig.group;
   const enemy = {

@@ -13,26 +13,39 @@ function enemyColor(type, floor) {
   return floor?.number === 9 && type === 'chaser' ? 0xffc42e : ENEMY_TYPES[type].color;
 }
 
+// Общий uniform для переключения комикс-эффекта из настроек графики.
+const robotShading = { value: true };
+
+function applyRobotShading(enabled) {
+  robotShading.value = enabled;
+}
+
+// Первичная синхронизация с сохранённой настройкой (GraphicsSettings может отсутствовать вне браузера).
+if (typeof GraphicsSettings !== 'undefined') applyRobotShading(GraphicsSettings.robotShadingChecked());
+
 function shadeRobotMaterial(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>', `
+  shader.uniforms.robotShading = robotShading;
+  shader.fragmentShader = 'uniform bool robotShading;\n' + shader.fragmentShader.replace('#include <tonemapping_fragment>', `
     #include <tonemapping_fragment>
-    vec3 armorColor = gl_FragColor.rgb;
-    float peak = max(armorColor.r, max(armorColor.g, armorColor.b));
-    float shadow = 1.0 - smoothstep(0.06, 0.58, peak);
-    #ifdef USE_COLOR
-      float bands = 0.06 + 0.11 * step(0.09, peak) + 0.14 * step(0.21, peak)
-                   + 0.20 * step(0.34, peak) + 0.26 * step(0.56, peak);
-      armorColor = mix(armorColor * bands / max(peak, 0.05), armorColor,
-        0.22 + 0.78 * smoothstep(0.55, 0.85, peak));
-      armorColor = armorColor * vec3(1.17, 0.95, 1.14) + vec3(0.033, 0.007, 0.057) * shadow;
-      float rim = 1.0 - saturate(dot(normal, geometry.viewDir));
-      vec3 edge = mix(vec3(0.04, 0.65, 0.98), vec3(1.0, 0.06, 0.42), smoothstep(-0.3, 0.3, normal.x));
-      armorColor += edge * 0.48 * smoothstep(0.48, 0.52, rim);
-      armorColor = mix(armorColor, vec3(0.008, 0.003, 0.022), smoothstep(0.70, 0.78, rim));
-    #else
-      armorColor = armorColor * vec3(1.20, 0.88, 1.38) + vec3(0.023, 0.001, 0.036) * shadow;
-    #endif
-    gl_FragColor.rgb = armorColor;
+    if (robotShading) {
+      vec3 armorColor = gl_FragColor.rgb;
+      float peak = max(armorColor.r, max(armorColor.g, armorColor.b));
+      float shadow = 1.0 - smoothstep(0.06, 0.58, peak);
+      #ifdef USE_COLOR
+        float bands = 0.06 + 0.11 * step(0.09, peak) + 0.14 * step(0.21, peak)
+                     + 0.20 * step(0.34, peak) + 0.26 * step(0.56, peak);
+        armorColor = mix(armorColor * bands / max(peak, 0.05), armorColor,
+          0.22 + 0.78 * smoothstep(0.55, 0.85, peak));
+        armorColor = armorColor * vec3(1.17, 0.95, 1.14) + vec3(0.033, 0.007, 0.057) * shadow;
+        float rim = 1.0 - saturate(dot(normal, geometry.viewDir));
+        vec3 edge = mix(vec3(0.04, 0.65, 0.98), vec3(1.0, 0.06, 0.42), smoothstep(-0.3, 0.3, normal.x));
+        armorColor += edge * 0.48 * smoothstep(0.48, 0.52, rim);
+        armorColor = mix(armorColor, vec3(0.008, 0.003, 0.022), smoothstep(0.70, 0.78, rim));
+      #else
+        armorColor = armorColor * vec3(1.20, 0.88, 1.38) + vec3(0.023, 0.001, 0.036) * shadow;
+      #endif
+      gl_FragColor.rgb = armorColor;
+    }
   `);
 }
 

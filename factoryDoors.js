@@ -155,9 +155,25 @@ function initLocations() {
 
 function unloadWorkshop() {
   if (!factory?.floor) return;
+  releaseWorkshopWarmup(factory.floor);
   factory.floor.kit.dispose();
   factory.floor = null;
   obstacleMeshes.length = crateAABBs.length = 0;
+}
+
+function prepareWorkshopScene(floor) {
+  const view = new THREE.OrthographicCamera(-38, 38, 38, -38, .1, 120);
+  view.position.set(0, 50, 12);
+  view.lookAt(0, 0, 0);
+  const culled = [];
+  floor.kit.root.traverse(object => {
+    if ((object.isMesh || object.isSprite) && object.frustumCulled) {
+      culled.push(object);
+      object.frustumCulled = false;
+    }
+  });
+  try { renderWarmupScene(scene, view); }
+  finally { for (const object of culled) object.frustumCulled = true; }
 }
 
 function restoreArena() {

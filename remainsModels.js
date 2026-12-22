@@ -30,7 +30,7 @@ function makeRemainsFragment(roots, toLocal) {
   return fragment;
 }
 
-function selectRemainsModel(enemy) {
+function ensureRemainsSet(enemy) {
   const key = `${enemy.color}/${enemy.rig.variant}`;
   let set = remainsModels.get(key);
   if (!set) {
@@ -40,26 +40,32 @@ function selectRemainsModel(enemy) {
     set = { fragments: rig.parts.map(part => makeRemainsFragment(part, identity)), models: [] };
     remainsModels.set(key, set);
   }
+  return set;
+}
 
+function selectRemainsModel(enemy) {
+  const set = ensureRemainsSet(enemy);
   const index = Math.floor(Math.random() * REMAINS_LAYOUTS.length);
-  if (!set.models[index]) {
-    const { width, depth, spread, tilt } = REMAINS_LAYOUTS[index];
-    const reachScale = Math.max(1, enemy.radius / 1.2) / enemy.baseScale;
-    const parts = set.fragments.map((source, i) => {
-      const fragment = source.clone();
-      const side = i % 2 ? 1 : -1;
-      const angle = i * Math.PI / 3 + side * spread;
-      const reach = (i === 0 ? 0.35 : 1.15 + (i % 2) * 0.35) * reachScale;
-      fragment.position.set(Math.cos(angle) * reach * width, 0, Math.sin(angle) * reach * depth);
-      fragment.rotation.set(Math.PI * (0.4 + (i % 3) * 0.13) + tilt * side, angle, 0.25 * (i % 2));
-      fragment.updateMatrixWorld(true);
-      fragment.position.y = -remainsFragmentBottom(fragment);
-      fragment.updateMatrixWorld(true);
-      return fragment;
-    });
-    set.models[index] = { parts, geometry: null };
-  }
+  if (!set.models[index]) buildRemainsLayout(set, index, enemy);
   return set.models[index];
+}
+
+function buildRemainsLayout(set, index, enemy) {
+  const { width, depth, spread, tilt } = REMAINS_LAYOUTS[index];
+  const reachScale = Math.max(1, enemy.radius / 1.2) / enemy.baseScale;
+  const parts = set.fragments.map((source, i) => {
+    const fragment = source.clone();
+    const side = i % 2 ? 1 : -1;
+    const angle = i * Math.PI / 3 + side * spread;
+    const reach = (i === 0 ? 0.35 : 1.15 + (i % 2) * 0.35) * reachScale;
+    fragment.position.set(Math.cos(angle) * reach * width, 0, Math.sin(angle) * reach * depth);
+    fragment.rotation.set(Math.PI * (0.4 + (i % 3) * 0.13) + tilt * side, angle, 0.25 * (i % 2));
+    fragment.updateMatrixWorld(true);
+    fragment.position.y = -remainsFragmentBottom(fragment);
+    fragment.updateMatrixWorld(true);
+    return fragment;
+  });
+  set.models[index] = { parts, geometry: null };
 }
 
 function remainsFragmentBottom(fragment) {
@@ -141,4 +147,76 @@ function shadeRemainsMaterial(shader) {
     }
   `);
   shadeRobotMaterial(shader);
+}
+
+const preparedRemainsColors = new Set();
+
+// Якоря шейдерных программ останков. r128 уничтожает программу, когда
+// usedTimes единственного владельца падает до нуля, поэтому прогревочный
+// материал держим в живых: иначе dispose убивает только что скомпилированную
+// программу, и первая смерть в цехе компилирует её заново прямо в бою.
+const remainsProgramAnchors = [];
+
+// Прогрев шейдера останков до боя: программа компилируется при первом рендере,
+// иначе первый убитый противник фризит кадром на settleEnemyRemains.
+function prepareRemainsAssets(color) {
+  if (preparedRemainsColors.has(color)) return;
+  preparedRemainsColors.add(color);
+  const rig = buildCreature('runner', color, 0, 1);
+  const material = rig.matEye.clone();
+  material.onBeforeCompile = shadeRemainsMaterial;
+  const preview = createWarmupScene();
+  preview.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material));
+  const view = new THREE.PerspectiveCamera();
+  view.position.set(0, 1, 4);
+  try {
+    renderWarmupScene(preview, view);
+  } finally {
+    rig.mat.dispose();
+    rig.matDark.dispose();
+    // material НЕ диспоузим намеренно: он удерживает скомпилированную программу
+    // от уничтожения r128 (см. remainsProgramAnchors).
+    remainsProgramAnchors.push(material);
+  }
+}
+
+// Прогрев GPU-буферов запечённых раскладок. Геометрия бейкается на CPU, но
+// VBO-буферы грузятся на GPU лишь при первом рендере — без прогрева первый
+// settle в бою платит за загрузку и фризит. Все раскладки рендерим в одной
+// сцене с frustumCulled=false, иначе отсечённые объекты буферы не грузят.
+function warmRemainsGeometry(set) {
+  const rig = buildCreature('runner', '#ffffff', 0, 1);
+  const material = rig.matEye.clone();
+  material.onBeforeCompile = shadeRemainsMaterial;
+  const preview = createWarmupScene();
+  for (let index = 0; index < set.models.length; index++) {
+    const mesh = new THREE.Mesh(set.models[index].geometry, material);
+    mesh.frustumCulled = false;
+    preview.add(mesh);
+  }
+  const view = new THREE.PerspectiveCamera();
+  view.position.set(0, 1, 4);
+  try {
+    renderWarmupScene(preview, view);
+  } finally {
+    rig.mat.dispose();
+    rig.matDark.dispose();
+    // material диспоузим: программа останков удержана якорем prepareRemainsAssets.
+    material.dispose();
+    preview.clear();
+  }
+}
+
+// Прогрев CPU-структур останков в лифте: риг, все раскладки и запечённая геометрия.
+// Без этого первая смерть в цехе строит модель на лету и фризит.
+function prepareRemainsModel(enemy) {
+  const set = ensureRemainsSet(enemy);
+  for (let index = 0; index < REMAINS_LAYOUTS.length; index++) {
+    if (!set.models[index]) buildRemainsLayout(set, index, enemy);
+    set.models[index].geometry ??= remainsModelGeometry(set.models[index].parts);
+  }
+  if (!set.warmed) {
+    set.warmed = true;
+    warmRemainsGeometry(set);
+  }
 }

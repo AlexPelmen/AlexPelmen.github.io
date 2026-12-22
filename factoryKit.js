@@ -100,12 +100,41 @@ function factoryKit() {
       if (obj.material) {
         resources.add(obj.material);
         if (obj.material.map) resources.add(obj.material.map);
+        if (obj.material.bumpMap) resources.add(obj.material.bumpMap);
       }
     });
     resources.forEach(resource => resource.dispose());
   }
+  // Розовый цех отдыха: отдельный батч мягкой мебели (не влияет на другие этажи).
+  // Контраст: тени глубже (indirect ×.55), блики ярче и тонированы vColor, самосвет ~25% держит базы.
+  const softSolid = solid.clone();
+  const softSmooth = smooth.clone();
+  // Bump «плюш/шерсть» для медведей; в тестах без canvas текстуры нет.
+  const plushSmooth = softSmooth.clone();
+  const plushBump = typeof makePlushTexture === 'function' ? makePlushTexture() : null;
+  if (plushBump) { plushSmooth.bumpMap = plushBump; plushSmooth.bumpScale = .1; }
+  for (const m of [softSolid, softSmooth, plushSmooth]) {
+    // Нейтральный серый emissive; vColor в шейдере умножает его на цвет части,
+    // иначе Phong-uniform emissive тонировал бы белые части в розовый.
+    m.emissive.setHex(0x404040);
+    m.specular.setHex(0x606075);
+    m.shininess = 45;
+    m.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('vec3 totalEmissiveRadiance = emissive;',
+          'vec3 totalEmissiveRadiance = emissive * vColor;')
+        .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + reflectedLight.indirectSpecular + totalEmissiveRadiance;',
+          'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse * .55 + vColor * (reflectedLight.directSpecular + reflectedLight.indirectSpecular) * 1.6 + totalEmissiveRadiance;');
+    };
+  }
+  const soft = Object.fromEntries(['box', 'ball', 'tube'].map(shape => [shape,
+    (color, x, y, z, w, h, d, glow = softSolid, rx = 0, ry = 0, rz = 0) =>
+      part(root, shape, color, x, y, z, w, h, d, glow, rx, ry, rz)]));
+  soft.smoothBall = (color, x, y, z, w, h, d) => part(root, 'ball', color, x, y, z, w, h, d, softSmooth);
+  soft.plushBall = (color, x, y, z, w, h, d) => part(root, 'ball', color, x, y, z, w, h, d, plushSmooth);
+  soft.smoothMaterial = softSmooth;
   return {
-    root, collider, sign, finish, dispose, movingGroup, ...groupParts(root),
+    root, collider, sign, finish, dispose, movingGroup, soft, ...groupParts(root),
     smoothBall: (color, x, y, z, w, h, d) => part(root, 'ball', color, x, y, z, w, h, d, smooth),
   };
 }

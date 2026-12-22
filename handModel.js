@@ -113,8 +113,8 @@ function addHandSkin(pos, colors, points, triangles, steps, fixed = new Set()) {
     const faceLight = flat[index].dot(light);
     for (const i of [a,b,c]) {
       const diffuse = THREE.MathUtils.lerp(faceLight, normals[i].dot(light), HAND_SMOOTHING);
-      const brightness = material ? .48 + .58 * Math.max(0, flat[index].dot(nailLight))
-        : .51 + .55 * Math.max(0, .25 + .75 * diffuse);
+      const brightness = material ? .44 + .65 * Math.max(0, flat[index].dot(nailLight))
+        : .44 + .64 * Math.max(0, .25 + .75 * diffuse);
       const v = vertices[i];
       pos.push(v.x, v.y, v.z);
       colors.push(tint.r * brightness, tint.g * brightness, tint.b * brightness);

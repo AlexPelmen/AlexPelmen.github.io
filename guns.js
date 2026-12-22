@@ -47,12 +47,14 @@ function updateGunDisplay() {
 }
 
 function updateMuzzleFlash(dt) {
-  const { flare } = guns[weaponIdx].userData;
+  const gun = guns[weaponIdx];
+  const { flare } = gun.userData;
   // Первый кадр всегда с полной яркостью, даже при длинном шаге симуляции.
   const power = muzzleFlashT / FLASH_DURATION;
-  muzzleLight.intensity = 4.6 * power;
+  muzzleLight.intensity = gun.visible ? 4.6 * power : 0;
   flare.visible = power > 0;
   if (flare.visible) {
+    muzzleLight.position.set(-0.1, 0.11, 0.16).applyEuler(gun.rotation).add(gun.position);
     flare.material.opacity = power;
     flare.scale.setScalar(0.22 + 0.26 * power);
     muzzleFlashT = Math.max(0, muzzleFlashT - dt);
@@ -61,6 +63,9 @@ function updateMuzzleFlash(dt) {
 
 function buildGun() {
   const flash = makeFlashTexture();
+  // Постоянный источник света сохраняет одинаковый набор шейдеров при захвате и смене оружия.
+  muzzleLight = new THREE.PointLight(0xffffff, 0, 11.5);
+  camera.add(muzzleLight);
 
   function addGunParts(index, my, mz) {
     const group = new THREE.Group();
@@ -79,11 +84,7 @@ function buildGun() {
     }));
     flare.visible = false;
     muzzle.add(flare);
-    const light = new THREE.PointLight(WEAPONS[index].color, 0, 11.5);
-    // Свет ближе к камере, чтобы не проходить сквозь стену в упор.
-    light.position.set(-0.1, 0.11, 0.16);
-    group.add(light);
-    Object.assign(group.userData, { muzzle, light, flare, display });
+    Object.assign(group.userData, { muzzle, flare, display });
     group.position.set(GUN_POS.x, GUN_POS.y, GUN_POS.z);
     group.visible = false;
     camera.add(group);
@@ -104,7 +105,7 @@ function applyGunVisual() {
   gun.position.copy(GUN_POS);
   gun.rotation.set(0, 0, 0);
   muzzleMarker = gun.userData.muzzle;
-  muzzleLight = gun.userData.light;
+  muzzleLight.color.setHex(WEAPONS[weaponIdx].color);
   muzzleFlashT = 0;
   updateMuzzleFlash(0);
   updateGunDisplay();

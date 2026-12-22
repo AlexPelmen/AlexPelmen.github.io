@@ -11,6 +11,28 @@ const FACTORY_WAVE_PLANS = {
 const DEFAULT_FACTORY_WAVE_PLAN = { count: 3 };
 const REST_WAVE_PLAN = { count: 1, rest: true };
 const MIXED_ENEMIES = ['runner', 'chaser', 'tank'];
+const ENEMY_PREP_STEPS = MIXED_ENEMIES.length + 1; // три типа + босс (=4)
+const REMAINS_PREP_SLOTS = [
+  { type: 'runner', isBoss: false },
+  { type: 'chaser', isBoss: false },
+  { type: 'tank', isBoss: false },
+  { type: 'tank', isBoss: true },
+];
+const REMAINS_PREP_STEPS = REMAINS_PREP_SLOTS.length * 2; // два варианта рига (=8)
+
+// Синтетический враг для прогрева; радиус/baseScale должны совпадать с реальными,
+// иначе запечённая геометрия будет неверного масштаба.
+function remainsWarmupEnemy(step, floor, inFactory) {
+  const { type, isBoss } = REMAINS_PREP_SLOTS[step >> 1];
+  return {
+    type,
+    isBoss,
+    color: isBoss ? bossColor(inFactory) : enemyColor(type, floor),
+    rig: { variant: step % 2 },
+    radius: isBoss ? BOSS.radius : ENEMY_TYPES[type].radius,
+    baseScale: isBoss ? 1.9 : 1,
+  };
+}
 
 function factoryWavePlan(floor) {
   if (floor.restSeats) return REST_WAVE_PLAN;
@@ -18,12 +40,33 @@ function factoryWavePlan(floor) {
 }
 
 function prepareFactoryEnemies(floor) {
-  const plan = factoryWavePlan(floor);
+  if (!floor.roomPrepared) {
+    prepareWorkshopScene(floor);
+    floor.roomPrepared = true;
+    return false;
+  }
+  if (prepareBattleAssets()) return false;
+  prepareRemainsAssets(enemyColor(MIXED_ENEMIES[0], floor));
+  const total = ENEMY_PREP_STEPS + REMAINS_PREP_STEPS;
   const index = floor.enemyPrepIndex ?? 0;
-  const type = plan.type ? (index === 0 ? plan.type : undefined) : MIXED_ENEMIES[index];
-  if (!type) return;
-  prepareEnemyAssets(type, floor);
+  if (index >= total) return finishWorkshopWarmup(floor);
+  if (index < ENEMY_PREP_STEPS) {
+    if (index === MIXED_ENEMIES.length) prepareEnemyAssets('tank', floor, bossColor(true));
+    else prepareEnemyAssets(MIXED_ENEMIES[index], floor);
+  } else {
+    prepareRemainsModel(remainsWarmupEnemy(index - ENEMY_PREP_STEPS, floor, true));
+  }
   floor.enemyPrepIndex = index + 1;
+  return floor.enemyPrepIndex >= total && finishWorkshopWarmup(floor);
+}
+
+function prepareArenaEnemies() {
+  prepareBattleAssets();
+  prepareRemainsAssets(enemyColor(MIXED_ENEMIES[0]));
+  for (const type of MIXED_ENEMIES) prepareEnemyAssets(type);
+  prepareEnemyAssets('tank', null, bossColor(false));
+  for (let step = 0; step < REMAINS_PREP_STEPS; step++) prepareRemainsModel(remainsWarmupEnemy(step, undefined, false));
+  renderer.getContext().finish();
 }
 
 function waveSpawnCount(waveNumber) {
