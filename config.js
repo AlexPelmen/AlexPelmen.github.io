@@ -18,14 +18,18 @@ const CFG = {
   regenRate: 6,         // HP в секунду
   comboWindow: 3,       // окно комбо (сек)
   maxCombo: 8,
-  lowHpThreshold: 30,
+  lowHpThreshold: 50,  // % HP: виньетка
+  heartbeatHp: 50,     // % HP: сердцебиение
+  fxHp: 50,            // % HP: отсюда плавно растут реверб, гушка, обесцвечивание и трещины
+  desatMin: 0.3,       // минимальная насыщенность экрана при низком HP
   dashDist: 9,          // дистанция рывка (Shift)
   dashTime: 0.25,       // длительность рывка (сек)
   maxEnergy: 4, energyInterval: 3,
-  grabCost: 3, grabReach: 3,
+  grabCost: 3, grabReach: 4.5,
   initialDebt: 200000,
   prices: { runner: 50, chaser: 100, tank: 500, boss: 10000 },
   dashKnock: 7,         // отбрасывание врага рывком
+  dashDamage: 15,       // базовый урон роботам, сбитым рывком
   dashIframe: 0.6,      // окно неуязвимости: рывок + короткое время после
   dashFov: 116,         // FOV во время рывка — сильный эффект стремления
 };

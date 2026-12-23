@@ -214,7 +214,7 @@ function loadWorkshop(inTransit = false) {
   wave = toSpawn = 0;
   waveActive = false;
   if (inTransit) {
-    // Переход между одинаковыми кабинами на противоположных стенах цехов.
+    // Переход между этажами: игрок не респаунится, лишь зеркалируется в кабину.
     player.x *= -1;
     player.z *= -1;
     player.kx *= -1;
@@ -226,6 +226,11 @@ function loadWorkshop(inTransit = false) {
     updateGroundShadows();
     return floor;
   }
+  // Спавн вынесен в placePlayerAtFloorSpawn — его вызывает и prebuilt-ветка beginEscape.
+  placePlayerAtFloorSpawn(number);
+  return floor;
+}
+function placePlayerAtFloorSpawn(number) {
   Object.assign(player, { x: number === 10 ? -1.05 : 0, y: 0, z: number === 10 ? 35.025 : 33.6, vy: 0,
     onGround: true, airJumps: 0, kx: 0, kz: 0 });
   yaw = number === 10 ? .38 : 0;
@@ -242,5 +247,4 @@ function loadWorkshop(inTransit = false) {
   updateWeapon(0);
   updateGroundShadows();
   document.getElementById('mission').hidden = false;
-  return floor;
 }

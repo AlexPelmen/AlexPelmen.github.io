@@ -56,6 +56,10 @@ function initThree() {
   scene.add(camera);
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
+  // Тени от мобов: карты теней включаются глобально, но источники теней
+  // появляются только в Токарном цехе (см. factoryLights.js).
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // Контраст в шейдерах самой сцены, без отдельного полноэкранного прохода.
   THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
     'vec3 CustomToneMapping( vec3 color ) { return color; }',
@@ -81,6 +85,7 @@ function buildArena() {
   const divisions = 30;
   floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(H * 2, H * 2), makeFloorMaterial(divisions));
   floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.receiveShadow = true;
   scene.add(floorMesh);
   obstacleMeshes.push(floorMesh);
 

@@ -11,7 +11,7 @@ function workshop() {
   const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
   const ctx = vm.createContext({ THREE, settings: JSON.parse(read('settings.json')) });
   const run = script => vm.runInContext(script, ctx);
-  for (const name of ['config', 'workshops', 'rewardSettings', 'factoryKit', 'machineModelParts',
+  for (const name of ['config', 'workshops', 'rewardSettings', 'factoryLights', 'factoryKit', 'machineModelParts',
     'machineWorkshopModels', 'machineUtilityModels', 'machineLaboratoryModels', 'machineScenery', 'machinery',
     'stations', 'machineCamera', 'stationOperation', 'lathe', 'latheOperation', 'finisher']) {
     run(read(name + '.js'));

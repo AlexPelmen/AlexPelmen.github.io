@@ -7,6 +7,12 @@ const Snd = {
   noiseBuf: null,
   volume: 1,
   master: null,
+  revSend: null,
+  busSend: null,
+  reverbLevel: 0,
+  shelf: null,
+  musicRev: null,
+  muffleLevel: 0,
   lastHit: -1,
   lastChaserShot: -1,
   lastChaserGain: 0,
@@ -27,8 +33,14 @@ const Snd = {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
     }
+    this.build();
+  },
+
+  // Pre-renders the whole sound bank so pressing Start doesn't stall the game.
+  // Without a user gesture the context just stays suspended until init() resumes it.
+  build() {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC || this.ctx) return;
     this.ctx = new AC();
     this.bank = makeSoundBank(this.ctx);
     this.bus = this.ctx.createDynamicsCompressor();
@@ -39,12 +51,183 @@ const Snd = {
     this.bus.release.value = .10;
     this.master = this.ctx.createGain();
     this.master.gain.value = this.volume;
-    this.bus.connect(this.master);
+    this.shelf = this.ctx.createBiquadFilter();
+    this.shelf.type = 'lowpass';
+    this.shelf.frequency.value = 20000;
+    this.shelf.connect(this.master);
+    this.bus.connect(this.shelf);
     this.master.connect(this.ctx.destination);
     const len = Math.floor(this.ctx.sampleRate); // 1 секунда шума
     this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const data = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    this.initReverb();
+    if (typeof Music !== 'undefined' && Music.track) this.routeMusic(Music.track);
+  },
+
+  // Music through WebAudio so the low-HP reverb and muffle affect it too.
+  routeMusic(el) {
+    const src = this.ctx.createMediaElementSource(el);
+    src.connect(this.shelf);
+    this.musicRev = this.ctx.createGain();
+    this.musicRev.gain.value = 0;
+    src.connect(this.musicRev);
+    this.musicRev.connect(this.revSend);
+  },
+
+  // Long reverb bus: synthesized noise impulse (~4 s, slow decay). Wet goes straight
+  // to master so the bus compressor cannot squash the tail between beats.
+  initReverb() {
+    const dur = 4, rate = this.ctx.sampleRate;
+    const buf = this.ctx.createBuffer(2, Math.floor(dur * rate), rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 1.8;
+      }
+    }
+    const conv = this.ctx.createConvolver();
+    conv.buffer = buf;
+    const wet = this.ctx.createGain();
+    wet.gain.value = 1.6;
+    this.revSend = this.ctx.createGain();
+    this.revSend.connect(conv);
+    conv.connect(wet);
+    wet.connect(this.shelf);
+    // Global send from the SFX bus, gated by setReverb() (on at low HP).
+    this.busSend = this.ctx.createGain();
+    this.busSend.gain.value = 0;
+    this.bus.connect(this.busSend);
+    this.busSend.connect(this.revSend);
+  },
+
+  // Ramp the global reverb send for all bus sounds; 0 = off.
+  setReverb(level) {
+    if (!this.ctx || !this.busSend || this.reverbLevel === level) return;
+    this.reverbLevel = level;
+    this.busSend.gain.setTargetAtTime(level, this.ctx.currentTime, .05);
+    if (this.musicRev) this.musicRev.gain.setTargetAtTime(level, this.ctx.currentTime, .05);
+  },
+
+  // Low-HP muffle (0..1): lowpass sweeps 20 kHz -> 3 kHz, cutting the highs.
+  setMuffle(level) {
+    if (!this.ctx || !this.shelf || this.muffleLevel === level) return;
+    this.muffleLevel = level;
+    this.shelf.frequency.setTargetAtTime(20000 * Math.pow(.15, level), this.ctx.currentTime, .05);
+  },
+
+  // Low drone with heavy reverb for slow-motion: detuned subs + wind-like noise,
+  // routed to the shelf (past the compressor) and strongly into the reverb bus.
+  slowDrone(on) {
+    if (!this.ctx) return;
+    if (on && this.drone) return;
+    if (!on && !this.drone) return;
+    const t = this.ctx.currentTime;
+    if (on) {
+      const out = this.ctx.createGain();
+      out.gain.setValueAtTime(0, t);
+      out.gain.linearRampToValueAtTime(.5, t + .25);
+      out.connect(this.shelf);
+      if (this.revSend) out.connect(this.revSend);
+      const mix = this.ctx.createGain();
+      mix.gain.value = .32;
+      mix.connect(out);
+      const oscs = [];
+      // Богатый спектр: суб-основной тон, средние обертоны с тремоло и
+      // «пила» через низкий ФНЧ для гармонической окраски.
+      const layers = [
+        { f: 55, det: 0, g: 1, type: 'sine', drift: 3 },
+        { f: 55.4, det: 6, g: .8, type: 'sine', drift: 4 },
+        { f: 82.5, det: -5, g: .5, type: 'sine', drift: 5 },
+        { f: 110.2, det: 9, g: .3, type: 'triangle', drift: 6 },
+        { f: 164.8, det: -7, g: .16, type: 'sine', drift: 8, trem: .22 },
+        { f: 220.6, det: 11, g: .11, type: 'sine', drift: 10, trem: .3 },
+        { f: 329.6, det: -13, g: .06, type: 'sine', drift: 14, trem: .42 },
+        { f: 440.9, det: 17, g: .035, type: 'sine', drift: 18, trem: .55 },
+      ];
+      for (const L of layers) {
+        const osc = this.ctx.createOscillator();
+        osc.type = L.type;
+        osc.frequency.value = L.f;
+        osc.detune.value = L.det;
+        const og = this.ctx.createGain();
+        og.gain.value = L.g;
+        // Медленный дрейф высоты — «дыхание» гудения.
+        const lfo = this.ctx.createOscillator();
+        lfo.frequency.value = .13 + Math.random() * .1;
+        const lfoG = this.ctx.createGain();
+        lfoG.gain.value = L.drift;
+        lfo.connect(lfoG);
+        lfoG.connect(osc.detune);
+        osc.connect(og);
+        if (L.trem) {
+          // Мерцание верхних обертонов.
+          const trem = this.ctx.createOscillator();
+          trem.frequency.value = L.trem * (.8 + Math.random() * .4);
+          const tremG = this.ctx.createGain();
+          tremG.gain.value = L.g * .5;
+          trem.connect(tremG);
+          tremG.connect(og.gain);
+          og.gain.value = L.g * .5;
+          trem.start(t);
+          oscs.push(trem);
+        }
+        og.connect(mix);
+        osc.start(t);
+        lfo.start(t);
+        oscs.push(osc, lfo);
+      }
+      // Гармоническая «середина»: пила 55 Гц через ФНЧ 700 Гц.
+      const saw = this.ctx.createOscillator();
+      saw.type = 'sawtooth';
+      saw.frequency.value = 55.15;
+      const sawF = this.ctx.createBiquadFilter();
+      sawF.type = 'lowpass';
+      sawF.frequency.value = 700;
+      sawF.Q.value = 1.2;
+      const sawG = this.ctx.createGain();
+      sawG.gain.value = .14;
+      const sawLfo = this.ctx.createOscillator();
+      sawLfo.frequency.value = .09;
+      const sawLfoG = this.ctx.createGain();
+      sawLfoG.gain.value = 160;
+      sawLfo.connect(sawLfoG);
+      sawLfoG.connect(sawF.frequency);
+      saw.connect(sawF);
+      sawF.connect(sawG);
+      sawG.connect(mix);
+      saw.start(t);
+      sawLfo.start(t);
+      oscs.push(saw, sawLfo);
+      // Шумовой «ветер» под гудением: bandpass с медленным блужданием.
+      const wind = this.ctx.createBufferSource();
+      wind.buffer = this.noiseBuf;
+      wind.loop = true;
+      const wf = this.ctx.createBiquadFilter();
+      wf.type = 'bandpass';
+      wf.frequency.value = 340;
+      wf.Q.value = 1.8;
+      const wLfo = this.ctx.createOscillator();
+      wLfo.frequency.value = .07;
+      const wLfoG = this.ctx.createGain();
+      wLfoG.gain.value = 90;
+      wLfo.connect(wLfoG);
+      wLfoG.connect(wf.frequency);
+      const wg = this.ctx.createGain();
+      wg.gain.value = .16;
+      wind.connect(wf);
+      wf.connect(wg);
+      wg.connect(mix);
+      wind.start(t);
+      wLfo.start(t);
+      this.drone = { out, nodes: [...oscs, wind, wLfo] };
+      return;
+    }
+    const d = this.drone;
+    this.drone = null;
+    d.out.gain.cancelScheduledValues(t);
+    d.out.gain.setTargetAtTime(0, t, .12);
+    for (const n of d.nodes) n.stop(t + 1);
   },
 
   setVolume(volume) {
@@ -71,7 +254,7 @@ const Snd = {
     return { src, gain: gain.gain, pan: stereo && stereo.pan };
   },
 
-  tone(type, f0, f1, dur, vol, delay) {
+  tone(type, f0, f1, dur, vol, delay, rev, out) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + (delay || 0);
     const osc = this.ctx.createOscillator();
@@ -82,12 +265,13 @@ const Snd = {
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(gain);
-    gain.connect(this.bus);
+    gain.connect(out || this.bus);
+    if (rev && this.revSend) gain.connect(this.revSend);
     osc.start(t);
     osc.stop(t + dur + 0.05);
   },
 
-  noise(dur, vol, f0, f1, filterType, delay) {
+  noise(dur, vol, f0, f1, filterType, delay, rev, out) {
     if (!this.ctx || !this.noiseBuf) return;
     const t = this.ctx.currentTime + (delay || 0);
     const src = this.ctx.createBufferSource();
@@ -103,7 +287,8 @@ const Snd = {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(filt);
     filt.connect(gain);
-    gain.connect(this.bus);
+    gain.connect(out || this.bus);
+    if (rev && this.revSend) gain.connect(this.revSend);
     src.start(t);
     src.stop(t + dur + 0.05);
   },
@@ -117,6 +302,14 @@ const Snd = {
     this.sample('impact', .33 * level, .85 + Math.random() * .30, null, 0, .027);
   },
   kill()        { this.tone('sawtooth', 320, 45, 0.22, 0.14); this.noise(0.18, 0.10, 1600, 120, 'lowpass'); },
+  // Heartbeat: deep lub-dub, past the compressor, with a long reverb tail.
+  heartBeat() {
+    if (!this.ctx) return;
+    this.tone('sine', 64, 36, 0.16, 1.8, 0, true, this.shelf);
+    this.noise(0.10, 0.48, 130, 42, 'lowpass', 0, true, this.shelf);
+    this.tone('sine', 55, 32, 0.13, 1.26, 0.24, true, this.shelf);
+    this.noise(0.09, 0.33, 115, 38, 'lowpass', 0.24, true, this.shelf);
+  },
   hurt(source) {
     const rate = .92 + Math.random() * .16;
     if (source === 'projectile') this.sample('energyHit', .45, rate);

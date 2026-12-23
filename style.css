@@ -304,7 +304,7 @@ html, body {
 
 /* ================= экраны ================= */
 
-#start-screen, #pause-screen, #gameover-screen {
+#start-screen, #pause-screen, #gameover-screen, #loading-screen {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -469,4 +469,20 @@ html, body {
   background: linear-gradient(90deg, #ff1744, #ff6d00);
   box-shadow: 0 0 12px rgba(255, 23, 68, 0.7);
   transition: width 0.15s;
+}
+/* --- экран загрузки --- */
+#loading-screen { background: rgba(3, 5, 9, 0.88); }
+#loading-bar-wrap {
+  width: 320px;
+  height: 8px;
+  margin: 0 auto;
+  border: 1px solid rgba(0, 229, 255, 0.5);
+  background: rgba(0, 229, 255, 0.08);
+}
+#loading-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+  transition: width .15s ease;
 }

@@ -61,6 +61,36 @@ function updateHud(dt) {
     healthBarEl.classList.toggle('low', low);
     lowhpVigEl.classList.toggle('hidden', !low);
   }
+  // Сердцебиение и падение насыщенности экрана при HP ниже 50%.
+  const hpRatio = hp / maxHealth();
+  const critical = hpRatio < CFG.heartbeatHp / 100;
+  if (critical) {
+    heartBeatT -= dt;
+    if (heartBeatT <= 0) {
+      Snd.heartBeat();
+      heartBeatT = .5 + .5 * Math.min(1, hpRatio * 2); // 50% HP — 1 с, 0% — 0.5 с
+    }
+  } else {
+    heartBeatT = 0;
+  }
+  // Плавная сила лоу-хп эффектов: 0 на 50% HP, максимум на 0%.
+  const fx = Math.max(0, Math.min(1, (CFG.fxHp / 100 - hpRatio) / (CFG.fxHp / 100)));
+  Snd.setReverb(.35 * fx);
+  // Во время замедления времени звук глушится так же, как при низком HP.
+  Snd.setMuffle(Math.max(fx, slowmoActive ? 1 : 0));
+  const targetSat = 1 - (1 - CFG.desatMin) * fx;
+  if (screenSat !== targetSat) {
+    screenSat += (targetSat - screenSat) * Math.min(1, dt * 2.5);
+    if (Math.abs(screenSat - targetSat) < .004) screenSat = targetSat;
+  }
+  if (screenSat !== hudCache.sat || slowmoActive !== hudCache.slow) {
+    hudCache.sat = screenSat;
+    hudCache.slow = slowmoActive;
+    const filters = [];
+    if (slowmoActive) filters.push('grayscale(1)');
+    if (screenSat < 1) filters.push('saturate(' + screenSat.toFixed(2) + ')');
+    container.style.filter = filters.join(' ') || '';
+  }
   document.getElementById('ammo-box').hidden = !weaponAvailable(weaponIdx);
   if (mag !== hudCache.ammo) { ammoEl.textContent = mag; hudCache.ammo = mag; }
   if (reserves[weaponIdx] !== hudCache.reserve) {

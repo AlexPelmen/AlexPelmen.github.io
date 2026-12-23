@@ -118,6 +118,7 @@ function initEnemyBatches() {
   function resizeBatch(batch, capacity) {
     const old = batch.mesh;
     const mesh = new THREE.InstancedMesh(batch.geometry, batch.material, capacity);
+    mesh.castShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.setColorAt(0, batch.material.color);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);

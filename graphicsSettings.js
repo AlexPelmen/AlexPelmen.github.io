@@ -39,9 +39,10 @@ const GraphicsSettings = (() => {
   }
 
   // Интенсивность глитча растёт по мере падения здоровья: базовая на полном HP, максимум на 20% HP, линейно между.
+  // Во время слоумо глитч показывается так, как будто здоровье равно 10%.
   const glitchAmount = () => {
     if (!glitch.checked) return 0;
-    const ratio = Math.min(1, Math.max(0, hp / maxHealth()));
+    const ratio = slowmoActive ? .1 : Math.min(1, Math.max(0, hp / maxHealth()));
     const ramp = Math.min(1, Math.max(0, (1 - ratio) / (1 - GLITCH.lowHpRatio)));
     const amount = GLITCH.intensity + (GLITCH.maxIntensity - GLITCH.intensity) * ramp;
     // Когда персонаж стоит, эффект глитча вдвое слабее.

@@ -191,6 +191,7 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   if (chance('ignore_damage_chance')) return;
   amount /= Math.max(.000001, stat('defense'));
   hp -= amount;
+  deactivateSlowmo();
   if (factory) factory.floor.turn = 0;
   timeSinceDamage = 0;
   dmgFlash = 0.4;
@@ -218,7 +219,7 @@ function damagePlayer(amount, srcX, srcZ, source = 'contact') {
   }
 }
 
-// Урон тарана задаётся долей максимального здоровья.
+// Урон тарана — фиксированная величина, задаётся эффектом dash_damage.
 function dashHitEnemies() {
   if (dashT <= 0) return;
   for (let i = enemies.length - 1; i >= 0; i--) {
@@ -229,8 +230,8 @@ function dashHitEnemies() {
     const r = e.radius + CFG.playerRadius + 1.0; // широкий радиус — рывок сбивает группу врагов
     if (dx * dx + dz * dz > r * r) continue;
     if (Math.abs(e.mesh.position.y - player.y) > 2) continue;
-    const fraction = stat('dash_damage', 0);
-    if (fraction) damageEnemy(e, e.maxHp * fraction, e.mesh.position);
+    const dmg = stat('dash_damage', CFG.dashDamage);
+    if (dmg > 0) damageEnemy(e, dmg, e.mesh.position);
     if (e.hp <= 0) continue;
     if (!e.downT) startCollapse(e);
     e.knockX += dashDX * CFG.dashKnock;

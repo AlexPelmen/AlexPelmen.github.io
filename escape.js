@@ -1,6 +1,7 @@
 'use strict';
 
 let factory = null;
+let workshopPrebuilt = false;
 const LIFT_WAIT_SECONDS = 60;
 const FACTORY_LIMIT = 103;
 
@@ -45,11 +46,16 @@ function beginEscape(retry) {
     Object.assign(runResources, saved.resources);
     mag = mags[weaponIdx];
   } else {
-    unloadWorkshop();
-    factory = { route: factoryRoute(), index: 0 };
+    if (!workshopPrebuilt) {
+      unloadWorkshop();
+      factory = { route: factoryRoute(), index: 0 };
+    }
     recordFloor();
   }
-  const floor = loadWorkshop();
+  const prebuilt = workshopPrebuilt;
+  workshopPrebuilt = false;
+  const floor = prebuilt ? factory.floor : loadWorkshop();
+  if (prebuilt) placePlayerAtFloorSpawn(floor.number);
   if (floor.phase === 'arrival') {
     floor.entry.setOpen(1);
     Music.start();

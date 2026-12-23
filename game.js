@@ -17,7 +17,9 @@ function startGame() {
   player.kx = 0; player.kz = 0;
   dashT = dashIFrameT = 0;
   resetResources();
-  shake = 0; dmgFlash = 0; hitmarkerT = 0; lastVigOp = -1;
+  shake = 0; dmgFlash = 0; hitmarkerT = 0; lastVigOp = -1; heartBeatT = 0; screenSat = 1;
+  Snd.setReverb(0);
+  Snd.setMuffle(0);
   waveActive = false; waveBreakT = 0; toSpawn = 0; spawnT = 0;
   startScreen.classList.add('hidden');
   pauseScreen.classList.add('hidden');
@@ -29,7 +31,7 @@ function startGame() {
   bossHudEl.classList.add('hidden');
   updateWeaponSlots();
   hudCache.score = -1; hudCache.wave = -1; hudCache.enemies = -1;
-  hudCache.combo = -1; hudCache.hp = -1; hudCache.ammo = -1; hudCache.low = null;
+  hudCache.combo = -1; hudCache.hp = -1; hudCache.ammo = -1; hudCache.low = null; hudCache.sat = -1;
 
   state = 'playing';
   applyGunVisual();
@@ -50,6 +52,7 @@ function pauseGame(pauseMusic = true) {
   state = 'paused';
   if (finisher?.grab) finisher.pausedAt = performance.now();
   keys.KeyE = false;
+  deactivateSlowmo();
   if (factory) factory.floor.turn = 0;
   RobotAudio.stop();
   RoomAudio.stop();
@@ -106,6 +109,7 @@ window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   firing = false;
+  deactivateSlowmo();
   if (state === 'playing' && !rewardDialog.open) pauseGame();
 });
 
@@ -119,8 +123,12 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('mousedown', (e) => {
   if (!rewardDialog.open && e.button === 0 && state === 'playing' && !tutorialFocusBlocksInput()) { firing = true; firedThisPress = false; }
+  else if (e.button === 2 && state === 'playing' && !rewardDialog.open && !tutorialFocusBlocksInput()) activateSlowmo();
 });
-document.addEventListener('mouseup', (e) => { if (e.button === 0) firing = false; });
+document.addEventListener('mouseup', (e) => {
+  if (e.button === 0) firing = false;
+  else if (e.button === 2) deactivateSlowmo();
+});
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('wheel', (e) => {
@@ -144,13 +152,41 @@ document.addEventListener('pointerlockerror', () => {
   }
 });
 
+function runLoadSteps(steps) {
+  let i = 0;
+  const next = () => {
+    if (i < steps.length) {
+      loadingStepEl.textContent = steps[i][0];
+      loadingBarEl.style.width = Math.round((i + 1) / steps.length * 100) + '%';
+      requestAnimationFrame(() => { steps[i][1](); i++; next(); });
+    } else {
+      loadingScreen.classList.add('hidden');
+      startGame();
+    }
+  };
+  next();
+}
+
 function launch(selected, withProgression = progressionEnabled) {
   mode = selected; progressionEnabled = selected === 'escape' && withProgression;
   Snd.init();
   requestLock();
-  setTimeout(() => {
-    if (state === 'menu' || state === 'gameover') startGame();
-  }, 400);
+  if (selected !== 'escape') {
+    setTimeout(() => {
+      if (state === 'menu' || state === 'gameover') startGame();
+    }, 400);
+    return;
+  }
+  const retry = state === 'gameover' && factory && hp <= 0;
+  loadingScreen.classList.remove('hidden');
+  startScreen.classList.add('hidden');
+  gameoverScreen.classList.add('hidden');
+  const steps = [['Звуки', () => Snd.build()]];
+  steps.push(retry
+    ? ['Цех', () => { loadWorkshop(); workshopPrebuilt = true; }]
+    : ['Цех', () => { unloadWorkshop(); factory = { route: factoryRoute(), index: 0 }; loadWorkshop(); workshopPrebuilt = true; }]);
+  steps.push(['Графика', () => { if (typeof renderer !== 'undefined' && renderer && renderer.compile) renderer.compile(scene, camera); }]);
+  runLoadSteps(steps);
 }
 
 startBtn.addEventListener('click', () => launch('escape', progressionCheckbox.checked));
@@ -171,8 +207,9 @@ function onResize() {
 function frame(now) {
   requestAnimationFrame(frame);
   const clockStep = Math.max(0, (now - lastTime) / 1000);
-  const dt = Math.min(clockStep, .05);
+  let dt = Math.min(clockStep, .05);
   lastTime = now;
+  if (slowmoActive && state === 'playing') dt /= SLOWMO_FACTOR;
 
   if (state === 'playing') {
     adaptResolution(dt);
@@ -184,6 +221,7 @@ function frame(now) {
       updateCombat(dt, clockStep);
     }
     if (state === 'playing') RoomAudio.update();
+    updateSlowmo();
     updateHud(dt);
   } else if (state === 'gameover' && deathScene) {
     updateDeathScene(dt);
@@ -233,6 +271,9 @@ function updateCombat(dt, clockStep) {
 }
 
 loadRewardSettings();
+// Render the sound bank while the start screen is up, off the launch critical path.
+if (window.requestIdleCallback) requestIdleCallback(() => Snd.build(), { timeout: 2000 });
+else setTimeout(() => Snd.build(), 150);
 initThree();
 initEnemyBatches();
 initLocations();

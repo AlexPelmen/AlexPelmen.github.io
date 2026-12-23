@@ -84,7 +84,15 @@ function buildGun() {
     }));
     flare.visible = false;
     muzzle.add(flare);
-    Object.assign(group.userData, { muzzle, flare, display });
+    // Направленный луч от оружия вперёд: повторяет покачивание пушки и гаснет сам, когда группа скрыта.
+    const beam = new THREE.SpotLight(WEAPONS[index].color, 2.2, 30, .8, .7, 1);
+    beam.position.set(0, my, mz);
+    const beamTarget = new THREE.Object3D();
+    beamTarget.position.set(0, my, mz - 12);
+    beam.target = beamTarget;
+    group.add(beam);
+    group.add(beamTarget);
+    Object.assign(group.userData, { muzzle, flare, display, beam });
     group.position.set(GUN_POS.x, GUN_POS.y, GUN_POS.z);
     group.visible = false;
     camera.add(group);
@@ -106,6 +114,7 @@ function applyGunVisual() {
   gun.rotation.set(0, 0, 0);
   muzzleMarker = gun.userData.muzzle;
   muzzleLight.color.setHex(WEAPONS[weaponIdx].color);
+  for (let i = 0; i < guns.length; i++) guns[i].userData.beam.color.setHex(WEAPONS[i].color);
   muzzleFlashT = 0;
   updateMuzzleFlash(0);
   updateGunDisplay();

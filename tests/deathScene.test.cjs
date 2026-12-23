@@ -41,6 +41,7 @@ function game() {
     function updateProjectiles(dt) { worldTime += dt; }
     function updateForeman() {}
     function updateGroundShadows() {}
+    function deactivateSlowmo() {}
     function updateParticles() {}
     function updateTracers() {}
   `);

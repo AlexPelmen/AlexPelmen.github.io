@@ -16,6 +16,7 @@ function factoryKit() {
   smooth.flatShading = false;
   const lit = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+  let workshopLights = null;
   const pose = new THREE.Object3D();
   function part(group, shape, color, x, y, z, w, h, d, glow = false, rx = 0, ry = 0, rz = 0) {
     const key = group.id + ':' + shape + (glow.uuid || glow);
@@ -93,6 +94,7 @@ function factoryKit() {
 
   function dispose() {
     scene.remove(root);
+    if (workshopLights) workshopLights.restore();
     const resources = new Set([...Object.values(shapes), solid, smooth, lit, proxyMat]);
     root.traverse(obj => {
       if (obj.isInstancedMesh) obj.dispose();
@@ -195,10 +197,11 @@ function factoryShell(kit, floor) {
     }
   }
   const light = floor.lathe
-    ? new THREE.PointLight(0xd0f4ee, 1.05, 17)
+    ? new THREE.PointLight(0xd0f4ee, .3, 17)
     : new THREE.PointLight(neon, .22, 38);
   light.position.set(0, floor.lathe ? 4.6 : 6, floor.lathe ? 3.4 : 0);
   root.add(light);
+  if (floor.lathe) addCeilingLights(kit, scene);
   root.add(new THREE.HemisphereLight(0x8c9fde, 0x180929, .14));
 }
 

@@ -114,6 +114,13 @@ test('Выбор прокачки применяется при старте и 
     function buildPhone() {}
     function initParticles() {}
     function requestAnimationFrame() {}
+    let state = 'menu';
+    let factory = null;
+    const loadingScreen = { classList: { add() {}, remove() {} } };
+    const loadingStepEl = { textContent: '' };
+    const loadingBarEl = { style: {} };
+    const startScreen = { classList: { add() {}, remove() {} } };
+    const gameoverScreen = { classList: { add() {}, remove() {} } };
   `);
   run(read('game.js'));
   assert.equal(run('startBtn.click(); progressionEnabled'), true);

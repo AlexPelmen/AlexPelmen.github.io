@@ -49,12 +49,12 @@ function shadeRobotMaterial(shader) {
   `);
 }
 
-function buildCreature(type, color, variant = (enemies.length + kills) % 2, shade = 0.65 + Math.random() * 0.58) {
+function buildCreature(type, color, variant = (enemies.length + kills) % 2, shade = 0.5 + Math.random() * 0.4) {
   const def = CREATURE_DEFS[type];
   const kit = getArmorKit(type, color);
   const { map, glow } = getArmorPaint(color);
-  const mat = new THREE.MeshPhongMaterial({ map, vertexColors: true, specular: 0x42283a, shininess: 38 });
-  const matDark = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x35203c });
+  const mat = new THREE.MeshPhongMaterial({ map, vertexColors: true, specular: 0x1c1220, shininess: 14 });
+  const matDark = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x140d18 });
   mat.color.setScalar(shade);
   matDark.color.setScalar(shade);
   const matEye = mat.clone();
@@ -111,6 +111,7 @@ function buildCreature(type, color, variant = (enemies.length + kills) % 2, shad
   }
 
   const parts = [[torso], [head], ...arms.map(a => [a.shoulder]), ...legs.map(l => [l.hip])];
+  group.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
   return { group, bodyRoot, mat, matDark, matEye, arms, legs, parts, variant };
 }
 

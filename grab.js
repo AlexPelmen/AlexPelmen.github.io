@@ -31,6 +31,7 @@ function aimedRobot() {
 }
 
 function beginGrab(enemy) {
+  deactivateSlowmo();
   cancelTankRevival(enemy);
   enemy.walking = firing = false;
   enemy.knockX = enemy.knockZ = 0;
