@@ -2,10 +2,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
-const THREE = require('../three-r128.min.js');
+const THREE = require('../vendor/three-r128.min.js');
 
 function game() {
   const context = vm.createContext({ THREE });
@@ -46,8 +45,8 @@ function game() {
     function updateTracers() {}
   `);
   for (const name of ['config', 'player', 'creature', 'enemies', 'enemyAir', 'collapse', 'audience',
-    'restRobots', 'tankRevival', 'workshops', 'robotEffects', 'combat', 'deathScene']) {
-    run(fs.readFileSync(path.join(__dirname, '..', name + '.js'), 'utf8'));
+    'restRobots', 'tankRevival', 'workshops', 'navigation', 'robotEffects', 'combat', 'deathScene']) {
+    run(readSource(name + '.js'));
   }
   run(`
     function addRobot(type, x, z) {

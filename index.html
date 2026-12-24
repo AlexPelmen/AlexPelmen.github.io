@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NEON ARENA — неоновый 3D-шутер</title>
-  <link rel="stylesheet" href="style.css?v=workshop-12">
-  <link rel="stylesheet" href="performanceHud.css">
-  <link rel="stylesheet" href="escape.css">
-  <link rel="stylesheet" href="tutorial.css?v=workshop-5">
-  <link rel="stylesheet" href="rewards.css?v=workshop-5">
-  <link rel="stylesheet" href="pauseAudio.css">
-  <link rel="stylesheet" href="meshDebug.css">
+  <link rel="stylesheet" href="styles/style.css?v=workshop-12">
+  <link rel="stylesheet" href="styles/performanceHud.css">
+  <link rel="stylesheet" href="styles/escape.css">
+  <link rel="stylesheet" href="styles/tutorial.css?v=workshop-5">
+  <link rel="stylesheet" href="styles/rewards.css?v=workshop-5">
+  <link rel="stylesheet" href="styles/pauseAudio.css">
+  <link rel="stylesheet" href="styles/meshDebug.css">
 </head>
 <body>
   <div id="game-container"></div>
@@ -109,6 +109,7 @@
         <div><b>1 / 2 / 3 / 4</b> — оружие</div>
         <div><b>M</b> — метрики в бою</div>
         <div><b>N</b> — музыка</div>
+        <div><b>L</b> — фонарик</div>
         <div><b>E</b> — дверь / лифт / штурвал</div>
         <div><b>E</b> — добить (−1) / схватить (−3)</div>
         <div><b>Энергия</b> — +1 каждые 3 с</div>
@@ -180,84 +181,98 @@
       <button id="menu-btn" class="secondary">Главное меню</button>
     </div>
   </div>
-  <script src="three-r128.min.js"></script>
-  <script src="config.js"></script>
-  <script src="state.js?v=workshop-12"></script>
-  <script src="resources.js"></script>
-  <script src="reloadAudio.js"></script>
-  <script src="soundBank.js"></script>
-  <script src="sfx.js?v=workshop-11"></script>
-  <script src="roomAudio.js"></script>
-  <script src="robotAudio.js"></script>
-  <script src="music.js"></script>
-  <script src="audioSettings.js"></script>
-  <script src="arenaPaint.js"></script>
-  <script src="scene.js"></script>
-  <script src="graphicsSettings.js"></script>
-  <script src="gunModels.js"></script>
-  <script src="guns.js?v=workshop-10"></script>
-  <script src="glove.js?v=hero-hand-4"></script>
-  <script src="handModel.js?v=hero-hand-5"></script>
-  <script src="phone.js?v=hero-hand-4"></script>
-  <script src="effects.js?v=workshop-5"></script>
-  <script src="hud.js"></script>
-  <script src="performanceHud.js"></script>
-  <script src="armorPaint.js"></script>
-  <script src="armorGeometry.js"></script>
-  <script src="creature.js?v=workshop-10"></script>
-  <script src="enemyBatches.js"></script>
-  <script src="enemyAir.js"></script>
-  <script src="remainsModels.js"></script>
-  <script src="enemyRemains.js"></script>
-  <script src="tankRevival.js"></script>
-  <script src="enemies.js"></script>
-  <script src="collapse.js"></script>
-  <script src="finisher.js"></script>
-  <script src="grab.js"></script>
-  <script src="slowmo.js"></script>
-  <script src="audience.js"></script>
-  <script src="pickups.js"></script>
-  <script src="boss.js"></script>
-  <script src="enemyFire.js"></script>
-  <script src="waves.js"></script>
-  <script src="combat.js"></script>
-  <script src="player.js"></script>
-  <script src="workshops.js?v=workshop-5"></script>
-  <script src="factorySigns.js"></script>
-  <script src="plushTexture.js"></script>
-  <script src="sofaModel.js"></script>
-  <script src="factoryLights.js?v=workshop-9"></script>
-  <script src="factoryKit.js?v=workshop-8"></script>
-  <script src="factoryRooms.js"></script>
-  <script src="restRobots.js"></script>
-  <script src="machineScenery.js"></script>
-  <script src="machinery.js"></script>
-  <script src="lathe.js?v=workshop-5"></script>
-  <script src="factoryDoors.js?v=workshop-12"></script>
-  <script src="tutorial.js"></script>
-  <script src="armory.js?v=workshop-5"></script>
-  <script src="machineCamera.js?v=workshop-5"></script>
-  <script src="latheOperation.js?v=workshop-5"></script>
-  <script src="foremen.js"></script>
-  <script src="mission.js?v=workshop-5"></script>
-  <script src="escape.js?v=workshop-12"></script>
-  <script src="modifiers.js"></script>
-  <script src="rewardSettings.js"></script>
-  <script src="rewardDialog.js?v=workshop-5"></script>
-  <script src="machineModelParts.js?v=workshop-5"></script>
-  <script src="machineWorkshopModels.js?v=workshop-5"></script>
-  <script src="machineUtilityModels.js?v=workshop-5"></script>
-  <script src="machineLaboratoryModels.js?v=workshop-5"></script>
-  <script src="stations.js?v=workshop-5"></script>
-  <script src="stationOperation.js?v=workshop-6"></script>
-  <script src="robotEffects.js"></script>
-  <script src="deathScene.js"></script>
-  <script src="shotEffects.js"></script>
-  <script src="meshGlbTextures.js"></script>
-  <script src="meshGlb.js"></script>
-  <script src="meshDebugPreview.js"></script>
-  <script src="game.js?v=workshop-12"></script>
-  <script src="meshDebug.js"></script>
-  <script src="cheats.js"></script>
+  <script src="vendor/three-r128.min.js"></script>
+  <script src="src/render/gpuResources.js"></script>
+  <script src="src/core/config.js"></script>
+  <script src="src/core/state.js?v=workshop-12"></script>
+  <script src="src/player/resources.js"></script>
+  <script src="src/audio/reloadAudio.js"></script>
+  <script src="src/audio/soundBank.js"></script>
+  <script src="src/audio/sfx.js?v=workshop-11"></script>
+  <script src="src/audio/roomAudio.js"></script>
+  <script src="src/audio/robotAudio.js"></script>
+  <script src="src/audio/music.js"></script>
+  <script src="src/audio/audioSettings.js"></script>
+  <script src="src/render/arenaPaint.js"></script>
+  <script src="src/render/scene.js"></script>
+  <script src="src/render/graphicsSettings.js"></script>
+  <script src="src/player/heroMaterials.js"></script>
+  <script src="src/weapons/gunModels.js?v=hero-light-1"></script>
+  <script src="src/weapons/guns.js?v=workshop-10"></script>
+  <script src="src/player/glove.js?v=hero-hand-4"></script>
+  <script src="src/player/handModel.js?v=hero-light-1"></script>
+  <script src="src/player/phone.js?v=hero-hand-4"></script>
+  <script src="src/render/effects.js?v=workshop-5"></script>
+  <script src="src/ui/hud.js"></script>
+  <script src="src/ui/performanceHud.js"></script>
+  <script src="src/enemies/armorPaint.js"></script>
+  <script src="src/enemies/armorGeometry.js"></script>
+  <script src="src/enemies/creature.js?v=workshop-10"></script>
+  <script src="src/enemies/enemyBatches.js"></script>
+  <script src="src/enemies/enemyAir.js"></script>
+  <script src="src/enemies/remainsModels.js"></script>
+  <script src="src/enemies/enemyRemains.js"></script>
+  <script src="src/enemies/tankRevival.js"></script>
+  <script src="src/enemies/enemies.js"></script>
+  <script src="src/enemies/collapse.js"></script>
+  <script src="src/combat/finisher.js"></script>
+  <script src="src/combat/grab.js"></script>
+  <script src="src/combat/slowmo.js"></script>
+  <script src="src/combat/audience.js"></script>
+  <script src="src/combat/pickups.js"></script>
+  <script src="src/enemies/boss.js"></script>
+  <script src="src/enemies/enemyFire.js"></script>
+  <script src="src/factory/waves.js"></script>
+  <script src="src/combat/combat.js"></script>
+  <script src="src/player/player.js"></script>
+  <script src="src/factory/workshops.js?v=workshop-7"></script>
+  <script src="src/factory/navigation.js"></script>
+  <script src="src/factory/factorySigns.js"></script>
+  <script src="src/factory/plushTexture.js"></script>
+  <script src="src/factory/sofaModel.js"></script>
+  <script src="src/factory/factoryLights.js?v=theme-1"></script>
+  <script src="src/factory/factoryResources.js?v=theme-1"></script>
+  <script src="src/factory/factoryKit.js?v=workshop-10"></script>
+  <script src="src/factory/workshopAtmosphere.js"></script>
+  <script src="src/factory/workshopNeon.js?v=theme-1"></script>
+  <script src="src/factory/workshopSteel.js?v=bevel-3"></script>
+  <script src="src/factory/factoryShell.js?v=theme-1"></script>
+  <script src="src/factory/factoryRooms.js"></script>
+  <script src="src/enemies/restRobots.js"></script>
+  <script src="src/factory/machineScenery.js?v=theme-1"></script>
+  <script src="src/factory/latheDressing.js?v=pipes-1"></script>
+  <script src="src/factory/lathePartitions.js?v=theme-1"></script>
+  <script src="src/factory/latheScenery.js?v=scenery-4"></script>
+  <script src="src/factory/machinery.js?v=theme-1"></script>
+  <script src="src/factory/workshopPropKit.js"></script>
+  <script src="src/factory/workshopThemedFurniture.js"></script>
+  <script src="src/factory/workshopDressing.js"></script>
+  <script src="src/stations/lathe.js?v=workshop-5"></script>
+  <script src="src/factory/factoryDoors.js?v=theme-1"></script>
+  <script src="src/factory/tutorial.js"></script>
+  <script src="src/weapons/armory.js?v=workshop-5"></script>
+  <script src="src/stations/machineCamera.js?v=workshop-5"></script>
+  <script src="src/stations/latheOperation.js?v=workshop-5"></script>
+  <script src="src/enemies/foremen.js"></script>
+  <script src="src/ui/mission.js?v=workshop-5"></script>
+  <script src="src/factory/escape.js?v=workshop-12"></script>
+  <script src="src/progression/modifiers.js"></script>
+  <script src="src/progression/rewardSettings.js"></script>
+  <script src="src/progression/rewardDialog.js?v=workshop-5"></script>
+  <script src="src/stations/machineModelParts.js?v=workshop-5"></script>
+  <script src="src/stations/machineWorkshopModels.js?v=workshop-5"></script>
+  <script src="src/stations/machineUtilityModels.js?v=workshop-5"></script>
+  <script src="src/stations/machineLaboratoryModels.js?v=workshop-5"></script>
+  <script src="src/stations/stations.js?v=workshop-5"></script>
+  <script src="src/stations/stationOperation.js?v=workshop-6"></script>
+  <script src="src/enemies/robotEffects.js"></script>
+  <script src="src/combat/deathScene.js"></script>
+  <script src="src/weapons/shotEffects.js"></script>
+  <script src="src/debug/meshGlbTextures.js"></script>
+  <script src="src/debug/meshGlb.js"></script>
+  <script src="src/debug/meshDebugPreview.js"></script>
+  <script src="src/core/game.js?v=workshop-12"></script>
+  <script src="src/debug/meshDebug.js"></script>
+  <script src="src/debug/cheats.js"></script>
 </body>
 </html>

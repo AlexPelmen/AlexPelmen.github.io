@@ -6,14 +6,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const THREE = require('../three-r128.min.js');
+const THREE = require('../vendor/three-r128.min.js');
 
-const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const { readSource: read } = require('./sourceFiles.cjs');
 
 // Игровые скрипты используют глобальный THREE и 'use strict', поэтому загружаем их в общем контексте.
 const ctx = vm.createContext({ THREE });
 const run = script => vm.runInContext(script, ctx);
 run(read('glove.js'));
+run(read('heroMaterials.js'));
 run(read('handModel.js'));
 
 const mesh = run('makeLeftHand(false)');

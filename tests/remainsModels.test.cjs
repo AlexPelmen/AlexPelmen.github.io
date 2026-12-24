@@ -2,13 +2,12 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
-const THREE = require('../three-r128.min.js');
+const THREE = require('../vendor/three-r128.min.js');
 
 function load(context, name) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', name + '.js'), 'utf8'), context);
+  vm.runInContext(readSource(name + '.js'), context);
 }
 
 // Загружает НАСТОЯЩИЙ remainsModels.js (не стабит prepareRemainsModel), чтобы
@@ -44,6 +43,7 @@ function createContext() {
     function createWarmupScene() { return new THREE.Scene(); }
     function renderWarmupScene() {}
   `);
+  load(context, 'gpuResources');
   load(context, 'remainsModels');
   return { context, run };
 }
@@ -82,4 +82,47 @@ test('ensureRemainsSet отдаёт набор с models, selectRemainsModel —
   assert.equal(shape.modelHasParts, true);
   assert.equal(shape.modelHasGeometry, true);
   assert.equal(shape.sameSet, true);
+});
+
+test('remains shader warmup keeps regular mesh programs for each lighting configuration', () => {
+  const context = vm.createContext({ THREE });
+  const run = script => vm.runInContext(script, context);
+  run(`
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+    const renderer = { shadowMap: { enabled: true, type: THREE.PCFSoftShadowMap },
+      toneMapping: THREE.CustomToneMapping, outputEncoding: THREE.LinearEncoding };
+    let renders = 0, disposed = 0, lastMeshes = [];
+    function buildCreature() {
+      const group = new THREE.Group(), geo = new THREE.BoxGeometry();
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(
+        new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+      const mat = new THREE.MeshPhongMaterial({ vertexColors: true });
+      const matDark = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true });
+      const matEye = mat.clone();
+      for (const material of [mat, matDark, matEye]) material.addEventListener('dispose', () => disposed++);
+      const body = new THREE.Mesh(geo, mat), head = new THREE.Mesh(geo, matEye);
+      group.add(body, head, new THREE.Mesh(geo, matDark));
+      return { group, parts: [[body], [head]], mat, matDark, matEye };
+    }
+    function createWarmupScene() { return new THREE.Scene(); }
+    function renderWarmupScene(preview) {
+      renders++;
+      lastMeshes = [];
+      preview.traverse(o => { if (o.isMesh) lastMeshes.push(o); });
+    }
+  `);
+  load(context, 'gpuResources');
+  load(context, 'remainsModels');
+
+  run('prepareRemainsAssets(0xff2255); prepareRemainsAssets(0xff2255)');
+  assert.equal(run('renders'), 1);
+  assert.equal(run('lastMeshes.length'), 4);
+  assert.equal(run('lastMeshes.every(m => !m.isInstancedMesh && !m.frustumCulled && m.geometry.attributes.color.itemSize === 3)'), true);
+  assert.equal(run('remainsProgramAnchors.length'), 4);
+  assert.equal(run('disposed'), 0);
+
+  run('scene.add(new THREE.PointLight()); prepareRemainsAssets(0xff2255)');
+  assert.equal(run('renders'), 2);
+  assert.equal(run('remainsProgramAnchors.length'), 8);
+  assert.equal(run('disposed'), 0);
 });

@@ -2,8 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
 
 function game() {
@@ -47,7 +46,7 @@ function game() {
     function fmtTime(seconds) { return String(seconds); }
   `);
   for (const file of ['escape.js', 'finisher.js', 'mission.js']) {
-    run(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
+    run(readSource(file));
   }
   run('factory = { floor, index: 9 }; clearCombat = () => { combatCleared = true; };');
   return run;

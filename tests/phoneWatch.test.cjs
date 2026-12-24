@@ -2,10 +2,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
-const THREE = require('../three-r128.min.js');
+const THREE = require('../vendor/three-r128.min.js');
 
 test('Часы на руке показывают минуты и секунды текущего забега', () => {
   const canvases = [];
@@ -25,8 +24,8 @@ test('Часы на руке показывают минуты и секунды
   const ctx = vm.createContext({ THREE, document, scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(), renderer: { capabilities: { getMaxAnisotropy: () => 4 } } });
   const run = script => vm.runInContext(script, ctx);
-  for (const name of ['glove', 'handModel', 'phone', 'hud']) {
-    run(fs.readFileSync(path.join(__dirname, '..', name + '.js'), 'utf8'));
+  for (const name of ['glove', 'heroMaterials', 'handModel', 'phone', 'hud']) {
+    run(readSource(name + '.js'));
   }
   run('let elapsed = 0; buildPhone(); paintWatch();');
   assert.equal(run('phoneRig.children[0].children.length'), 2);
@@ -45,8 +44,8 @@ test('Часы на руке показывают минуты и секунды
 test('Корпус часов и предплечье имеют замкнутые грани, экран совпадает с оправой', () => {
   const ctx = vm.createContext({ THREE });
   const run = script => vm.runInContext(script, ctx);
-  for (const name of ['glove', 'handModel']) {
-    run(fs.readFileSync(path.join(__dirname, '..', name + '.js'), 'utf8'));
+  for (const name of ['glove', 'heroMaterials', 'handModel']) {
+    run(readSource(name + '.js'));
   }
   assert.equal(run('PHONE_WATCH.angle'), run('PHONE_WRIST.angle'));
   const screen = run('makeWatchScreenGeometry()');

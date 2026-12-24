@@ -2,14 +2,13 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
 
 function game() {
   const context = vm.createContext({});
   const run = script => vm.runInContext(script, context);
-  const load = name => run(fs.readFileSync(path.join(__dirname, '..', name + '.js'), 'utf8'));
+  const load = name => run(readSource(name + '.js'));
   load('config');
   run(`
     let mode = 'escape', state = 'playing', weaponIdx = 0, mag = 0;

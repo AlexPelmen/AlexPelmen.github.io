@@ -2,11 +2,10 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
 
-const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const read = file => readSource(file);
 const settings = JSON.parse(read('settings.json'));
 
 function game() {
@@ -137,7 +136,7 @@ test('Без прокачки нет станков, предметов босс
   run(`
     let offered = 0;
     const Snd = { tone() {} };
-    function offerTrait() { offered++; }
+    function showTraitRoll() { offered++; return true; }
     function loadWorkshop() { return {}; }
     const closingFloor = () => ({ phase: 'closing', time: 0, exit: { setOpen() {} } });
     let floor = closingFloor();

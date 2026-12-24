@@ -2,14 +2,13 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readSource } = require('../tools/sourceFiles.cjs');
 const vm = require('node:vm');
-const THREE = require('../three-r128.min.js');
+const THREE = require('../vendor/three-r128.min.js');
 
 const ctx = vm.createContext({ THREE, TextEncoder });
-for (const name of ['meshGlbTextures', 'meshGlb', 'glove', 'handModel']) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', name + '.js'), 'utf8'), ctx);
+for (const name of ['meshGlbTextures', 'meshGlb', 'glove', 'heroMaterials', 'handModel']) {
+  vm.runInContext(readSource(name + '.js'), ctx);
 }
 const encode = vm.runInContext('exportMeshGlb', ctx);
 
