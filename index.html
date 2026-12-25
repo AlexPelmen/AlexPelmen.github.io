@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles/rewards.css?v=workshop-5">
   <link rel="stylesheet" href="styles/pauseAudio.css">
   <link rel="stylesheet" href="styles/meshDebug.css">
+  <link rel="stylesheet" href="styles/admin.css">
 </head>
 <body>
   <div id="game-container"></div>
@@ -166,6 +167,42 @@
     <button class="btn" type="button" data-weapon="2">Выточить снайперскую винтовку</button>
     <button class="secondary" type="button" autofocus>Закрыть</button>
   </dialog>
+  <dialog id="admin-dialog" aria-labelledby="admin-title">
+    <div class="admin-heading">
+      <h2 id="admin-title">ZAVODIK / АДМИН</h2>
+      <button id="admin-close" type="button">Закрыть · Esc</button>
+    </div>
+    <p id="admin-current"></p>
+    <div class="admin-layout">
+      <section class="admin-section">
+        <h3>Телепорт</h3>
+        <label for="admin-room">Цех</label>
+        <select id="admin-room"></select>
+        <button id="admin-teleport" class="admin-primary" type="button">Переместиться</button>
+        <p class="admin-note">Вход прямо в выбранный цех. Текущий бой завершится, заработанные эффекты и снаряжение сохранятся.</p>
+      </section>
+      <section class="admin-section">
+        <h3>Награды и эффекты</h3>
+        <div class="admin-controls">
+          <div><label for="admin-filter">Категория</label><select id="admin-filter">
+            <option value="all">Все награды и эффекты</option>
+            <option value="item">Предметы</option>
+            <option value="trait">Таланты</option>
+            <option value="machine">Награды станков</option>
+            <option value="effect">Отдельные эффекты</option>
+          </select></div>
+          <div><label for="admin-search">Поиск по названию или эффекту</label>
+            <input id="admin-search" type="search" placeholder="Например: здоровье" autocomplete="off"></div>
+        </div>
+        <p id="admin-count"></p>
+        <select id="admin-list" size="9" aria-label="Доступные награды и эффекты"></select>
+        <div id="admin-detail" aria-live="polite"></div>
+        <select id="admin-choice" aria-label="Цель эффекта" hidden></select>
+        <button id="admin-accept" class="admin-primary" type="button">Принять</button>
+      </section>
+    </div>
+    <p id="admin-status" role="status"></p>
+  </dialog>
   <!-- ================= конец игры ================= -->
   <div id="gameover-screen" class="hidden">
     <div class="panel">
@@ -247,8 +284,10 @@
   <script src="src/factory/workshopPropKit.js"></script>
   <script src="src/factory/workshopThemedFurniture.js"></script>
   <script src="src/factory/workshopDressing.js"></script>
+  <script src="src/factory/workshopMemeStands.js"></script>
+  <script src="src/factory/workshopPosters.js"></script>
   <script src="src/stations/lathe.js?v=workshop-5"></script>
-  <script src="src/factory/factoryDoors.js?v=theme-1"></script>
+  <script src="src/factory/factoryDoors.js?v=admin-1"></script>
   <script src="src/factory/tutorial.js"></script>
   <script src="src/weapons/armory.js?v=workshop-5"></script>
   <script src="src/stations/machineCamera.js?v=workshop-5"></script>
@@ -271,8 +310,10 @@
   <script src="src/debug/meshGlbTextures.js"></script>
   <script src="src/debug/meshGlb.js"></script>
   <script src="src/debug/meshDebugPreview.js"></script>
-  <script src="src/core/game.js?v=workshop-12"></script>
+  <script src="src/core/game.js?v=admin-1"></script>
   <script src="src/debug/meshDebug.js"></script>
-  <script src="src/debug/cheats.js"></script>
+  <script src="src/debug/adminActions.js"></script>
+  <script src="src/debug/adminPanel.js"></script>
+  <script src="src/debug/cheats.js?v=admin-1"></script>
 </body>
 </html>

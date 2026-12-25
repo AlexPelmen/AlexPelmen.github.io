@@ -162,6 +162,8 @@ function unloadWorkshop() {
 }
 
 function prepareWorkshopScene(floor) {
+  // Posters and their real collision footprints have now been finalized.
+  floor.nav ??= factoryNavigation();
   const view = new THREE.OrthographicCamera(-38, 38, 38, -38, .1, 120);
   view.position.set(0, 50, 12);
   view.lookAt(0, 0, 0);
@@ -195,13 +197,15 @@ function loadWorkshop(inTransit = false) {
   obstacleMeshes.length = crateAABBs.length = 0;
   obstacleMeshes.push(floorMesh);
   const number = 10 - factory.index;
-  const plan = factory.route[factory.index];
+  if(factory.adminPlan?.index!==factory.index)factory.adminPlan=null;
+  const plan = factory.adminPlan?.plan ?? factory.route[factory.index];
   const kit = factoryKit({ color: plan.shop.color, scale: .52 });
   const floor = factory.floor = {
     plan, number, kit, phase: number === 10 ? 'office' : 'arrival',
     time: 0, turn: 0, hazards: [], slow: 0, interference: 0,
   };
   factoryShell(kit, floor);
+  addWorkshopPosters(floor,factory);
   if (number === 10) buildOffice(kit);
   floor.entry = makePortal(kit, floor, true);
   floor.exit = makePortal(kit, floor, false);
@@ -210,7 +214,6 @@ function loadWorkshop(inTransit = false) {
     dressOtherWorkshop(floor);
     finishOtherWorkshopLighting(floor);
   }
-  floor.nav = factoryNavigation();
   kit.finish();
   floor.neonHalos = addWorkshopNeonHalos(kit,number === 10 ? .025 : .20);
   scene.add(kit.root);

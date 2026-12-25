@@ -80,7 +80,7 @@ function requestLock() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (state === 'loading' || e.target === progressionCheckbox || e.target.closest?.('#pause-audio, #pause-graphics') || rewardDialog.open || state === 'machining') return;
+  if (state === 'admin' || state === 'loading' || e.target === progressionCheckbox || e.target.closest?.('#pause-audio, #pause-graphics') || rewardDialog.open || state === 'machining') return;
   if (e.code === 'KeyL') {
     if (state === 'playing' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) toggleHeadlamp();
     return;
@@ -260,7 +260,8 @@ function frame(now) {
   if (!guns[weaponIdx].visible) muzzleLight.intensity = 0;
   // The opaque dice modal covers the canvas. Only actual warmup passes
   // are needed until the talent is ready; avoid redundant game/post renders.
-  if (rewardDialog.open && rewardDialog.classList.contains('trait-roll')) {
+  if (state === 'admin' || (state === 'loading' && typeof adminTeleportPending !== 'undefined' && adminTeleportPending) ||
+      (rewardDialog.open && rewardDialog.classList.contains('trait-roll'))) {
     PerformanceHud.update(now, false, 0);
     return;
   }

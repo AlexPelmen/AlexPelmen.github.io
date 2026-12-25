@@ -41,6 +41,7 @@ function factoryWavePlan(floor) {
 
 function prepareFactoryEnemies(floor) {
   if (!floor.roomPrepared) {
+    if (floor.memeLoad && !prepareWorkshopPosters(floor)) return false;
     prepareWorkshopScene(floor);
     floor.roomPrepared = true;
     return false;

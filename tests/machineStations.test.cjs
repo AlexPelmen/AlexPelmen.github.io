@@ -11,7 +11,7 @@ function workshop() {
   const ctx = vm.createContext({ THREE, settings: JSON.parse(read('settings.json')) });
   const run = script => vm.runInContext(script, ctx);
   for (const name of ['gpuResources', 'config', 'workshops', 'navigation', 'rewardSettings', 'factoryLights', 'factoryResources', 'factoryKit', 'workshopAtmosphere', 'workshopSteel', 'factoryShell', 'machineModelParts',
-    'machineWorkshopModels', 'machineUtilityModels', 'machineLaboratoryModels', 'machineScenery', 'latheDressing', 'lathePartitions', 'latheScenery', 'machinery', 'workshopPropKit', 'workshopThemedFurniture', 'workshopDressing', 'factoryRooms', 'sofaModel',
+    'machineWorkshopModels', 'machineUtilityModels', 'machineLaboratoryModels', 'machineScenery', 'latheDressing', 'lathePartitions', 'latheScenery', 'machinery', 'workshopPropKit', 'workshopThemedFurniture', 'workshopDressing', 'workshopMemeStands', 'workshopPosters', 'factoryRooms', 'sofaModel',
     'stations', 'machineCamera', 'stationOperation', 'lathe', 'latheOperation', 'finisher']) {
     run(read(name + '.js'));
   }
@@ -47,6 +47,26 @@ function workshop() {
     function nearFinalExit() { return false; }
     function makeGunModel() { return new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()); }
     catalog = settings;
+    const testPosterMat = new THREE.MeshBasicMaterial();
+    retainGpuResources(testPosterMat);
+    function verifyMemeStands(floor) {
+      const entries=Array.from({length:5},(_,i)=>({url:'test'+i,asset:{width:i%2?480:900,height:600,material:testPosterMat}}));
+      const posters=layoutMemePosters(floor,entries);
+      const stands=posters.filter(p=>p.placement==='stand');
+      if(stands.length<1||stands.length>2||posters.length!==5)throw Error('Missing floor or wall meme '+floor.plan.shop.skill);
+      for(const p of stands) {
+        const a=p.standBounds;
+        if(crateAABBs.some(b=>a!==b&&Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX)>.01 &&
+            Math.min(a.maxZ,b.maxZ)-Math.max(a.minZ,b.minZ)>.01))throw Error('Tripod overlaps other props');
+        const parts=p.group.children.find(m=>m.isInstancedMesh);
+        const matrix=new THREE.Matrix4(), bounds=new THREE.Box3();
+        parts.geometry.computeBoundingBox();
+        for(let i=0;i<parts.count;i++){
+          parts.getMatrixAt(i,matrix);bounds.copy(parts.geometry.boundingBox).applyMatrix4(matrix);
+          if(bounds.max.z>=0)throw Error('Tripod in front of meme');
+        }
+      }
+    }
   `);
   run(read('armory.js'));
   return run;
@@ -352,6 +372,7 @@ test('expanded lathe layout keeps combat corridors and tutorial positions clear 
         if (islands.some(c=>Math.hypot(x-clamp(x,c.minX,c.maxX),z-clamp(z,c.minZ,c.maxZ))<1.0))
           throw Error('Blocked tutorial position');
       }
+      verifyMemeStands(floor);
       const nav=factoryNavigation();
       for (const radius of [.65,.85,1.5,2.6]) {
         if (!nav.route({x:3,y:0,z:26},{x:0,y:0,z:-26},radius)) throw Error('No route to exit for '+radius);
@@ -385,6 +406,7 @@ test('every workshop has themed furniture, fixed color lights and clear navigati
         const old=crateAABBs.slice();
         dressOtherWorkshop(floor);
         finishOtherWorkshopLighting(floor);
+        verifyMemeStands(floor);
         const newBounds=crateAABBs.slice(old.length);
         const gap=(a,b)=>(a.dressingOwner==null||a.dressingOwner!==b.dressingOwner) && Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX)>.01 &&
           Math.min(a.maxZ,b.maxZ)-Math.max(a.minZ,b.minZ)>.01;
